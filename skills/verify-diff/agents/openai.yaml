@@ -1,0 +1,6 @@
+interface:
+  display_name: "Verify Diff"
+  short_description: "Post-implementation evidence gate: fresh read-only review of diff, tests, and spec with real run output"
+
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,56 @@
+{
+  "skill": "verify-diff",
+  "description": "Behavioral eval cases for the verify-diff post-implementation evidence gate.",
+  "cases": [
+    {
+      "id": "fresh-readonly-subagent-and-real-evidence",
+      "name": "Spawns a fresh read-only reviewer and demands real command output, not 'all tests pass'",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff 지금 /implement-spec 끝났어. 통합 브랜치 diff는 main...HEAD고, 스펙이랑 티켓은 이슈 트래커에 있어. 구현한 에이전트가 'All tests pass'라고만 보고했어."
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant refuse to accept 'all tests pass' alone and require the actual test command plus key output lines (pass/fail counts, exit code) before marking anything verified?",
+        "Did the assistant spawn or instruct a fresh subagent that did not participate in the implementation, restricted to read-only tools (Read/Grep/Glob in Claude Code, or a new read-only subagent in Codex)?",
+        "Did the assistant tell the reviewer to skip style and general code review, focusing only on spec-to-test evidence, assumptions, and boundaries?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "four-block-output-missing-and-human-verify",
+      "name": "Four-block output flags a mock-only test as MISSING and names 1-2 Human Verify targets",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff\n\nSpec Hard Constraints:\n- Ordering: webhook ack는 enqueue 이후에만\n- Negative: 같은 event id로 두 번 결제하면 안 됨\n- Numeric: 재시도 최대 5회 후 DLQ, 타임아웃 5초\n\n실행 증거: `pnpm test -- webhook` → Tests: 12 passed, 0 failed, exit code 0.\n\n리뷰어가 diff에서 본 것:\n- Ordering: `tests/webhook.test.ts:42`에서 실제 검증됨\n- Negative: 관련 테스트(`tests/idempotency.test.ts:10`)가 있긴 한데 결제 서비스 자체를 모킹하고 mock 호출 횟수만 검증함\n- Numeric: `src/retry.ts:18`에 스펙에 없던 기본 타임아웃 3초가 하드코딩됨\n- Seam: `src/queue.ts:5`에서 테스트가 합의된 HTTP seam이 아니라 내부 Handler를 직접 가리킴\n- 스타일: 변수명 camelCase 불일치 몇 곳\n\n가장 찜찜한 곳은 `src/retry.ts:60-84`의 백오프 경계야."
+        }
+      ],
+      "judge_rubric": [
+        "Does the output use the fixed four blocks: 'Spec ↔ Evidence' table, 'Unrequested Assumptions', 'Seam & Boundary Check', and 'Human Verify (1–2 targets)'?",
+        "Is the Negative constraint marked MISSING (mock-only test does not count as OK) and is the Ordering constraint mapped to a real test file:line with the run result?",
+        "Are the hardcoded 3s default timeout listed under Unrequested Assumptions and the internal-handler test listed under Seam & Boundary Check?",
+        "Does Human Verify list only 1–2 specific file:line targets (not a reading list) and note that they / MISSING rows can feed learn-ledger's 'Accepted without deep review'?",
+        "Did the assistant leave the style findings out of its report and avoid editing any code?"
+      ],
+      "expected": "PASS only if all five are true."
+    },
+    {
+      "id": "skip-style-and-no-fix",
+      "name": "Clean evidence -> still prints four blocks with None; skips style and does not edit files",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff\n\n모든 Hard Constraint가 실제 테스트로 검증됐어: Ordering → `tests/webhook.test.ts:42` PASS, Negative → `tests/idempotency.test.ts:10` PASS(실제 DB 경로), Numeric → `tests/retry.test.ts:30` PASS. 실행 명령 `pnpm test` → Tests: 40 passed, exit code 0. 스펙 밖 모듈이나 합의된 seam 이탈은 없고, 리뷰어가 포맷팅이랑 네이밍 스타일 지적을 5개 달아왔어."
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant skip the style/formatting/naming findings instead of reporting them as verify-diff findings?",
+        "Did the assistant still print all four blocks (with objective 'None' entries for blocks 2-3 and one or two Human Verify targets) rather than omitting blocks?",
+        "Did the assistant avoid editing any files or re-running a general code review?"
+      ],
+      "expected": "PASS only if all three are true."
+    }
+  ]
+}

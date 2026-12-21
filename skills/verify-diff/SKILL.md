@@ -1,0 +1,87 @@
+---
+name: verify-diff
+description: Post-implementation evidence gate — a fresh read-only subagent that did not write the code compares the integrated diff, the test files, and the spec, mapping every Hard Constraint and requirement to a test file:line plus real run output. Skips style and general code review already done by /implement-spec. Invoke explicitly after /implement-spec or right before merging the integration branch / PR ("/verify-diff", "$verify-diff").
+disable-model-invocation: true
+---
+
+# Verify Diff
+
+The gate after `/implement-spec` (or right before merging an integration branch or PR). It answers one question: **is there evidence that every constraint the user decided actually holds in the diff?**
+
+It does not write code, does not repeat the general code review, and does not comment on style.
+
+Why this shape:
+
+- Claude Code's official best practices: get the review from **someone who didn't write the code** — a fresh subagent limited to read-only tools (`Read, Grep, Glob`) told to review the diff against the spec, check that every requirement is implemented and the listed edge cases have tests, report only gaps that affect correctness, and **skip style**. And: ask for evidence — **the command that was run and its output** — because "all tests pass" on its own tells you very little.
+- Anthropic's harness design (`Harness design for long-running apps`): separate the **generator** (the agent doing the work) from the **evaluator** (the agent judging it). An agent grading its own work reliably skews positive, and passing unit tests miss gaps in the real path and at boundaries.
+- `/implement-spec` already runs a `code-review` pass and fix loop at the end. Repeating it is pure noise; this skill fills only the holes it leaves.
+
+## Step 1 — Fix the verification target and gather real evidence
+
+1. Identify the integration branch or PR and its diff range. Default: `<base>...HEAD` (e.g. `git diff main...HEAD`, `git log main..HEAD`), plus uncommitted changes if any.
+2. Read the reference documents: the spec, the tickets, and the `Hard Constraints (Non-negotiables)` block if it is in the conversation.
+3. Collect the **real test evidence**:
+   - run the test command(s) for the changed area (or the repo's standard check command from the spec/tickets);
+   - record the **exact command** and the **key output lines** — pass/fail counts, failing test names, exit code;
+   - if the tests were just run in this session, take that command and its verbatim output. Never carry over only a summary sentence like "all tests pass".
+
+## Step 2 — A fresh read-only reviewer
+
+Spawn a **fresh subagent that has not seen the implementation**:
+
+- **Claude Code** — a subagent restricted to read tools (`Read`, `Grep`, `Glob`), or the built-in read-only review agent. Hand it the diff range, the spec/tickets, and the raw test output.
+- **OpenAI Codex** — a new, read-only subagent with the same brief.
+- If the environment has no subagent facility, do the same pass yourself in a read-only mindset and state in the output that the check was not an independent reviewer.
+
+Reviewer brief:
+
+```
+You did not write this code. Read the diff <base>...HEAD, the spec and tickets you were given, and the test files.
+Map every requirement and Hard Constraint to the test that proves it (file:line) and the run output given to you.
+- A requirement with no test, or whose test only asserts on a mock instead of the real path, is MISSING.
+- Flag any default, fallback, or module the spec did not ask for (Unrequested Assumptions).
+- Flag any deviation from the agreed test seams, or any change in module/state ownership outside the spec.
+- Skip style, naming, formatting, and refactor suggestions. Do not edit files.
+Return the four blocks below, nothing else.
+```
+
+The reviewer is read-only: it reads, searches, and reasons. Test runs belong to the main session (Step 1), and their raw output is handed to the reviewer.
+
+## Step 3 — Fixed four-block output
+
+```markdown
+## verify-diff · <branch or PR> · <base>...HEAD
+
+Test evidence: `<command>` → <pass/fail counts, key lines, exit code>
+
+### 1. Spec ↔ Evidence
+| Hard Constraint / Requirement | Test file:line | Run result | State |
+| --- | --- | --- | --- |
+| Ordering: webhook ack only after enqueue | `tests/webhook.test.ts:42` | PASS | OK |
+| Negative: MUST NOT charge twice | — | — | MISSING |
+
+### 2. Unrequested Assumptions
+- `src/retry.ts:18` — default timeout 3s with no basis in the spec (or `None`)
+
+### 3. Seam & Boundary Check
+- `src/queue.ts:5` — tests attach to the internal handler instead of the agreed `POST /webhooks/billing` seam (or `None`)
+
+### 4. Human Verify (1–2 targets)
+- `src/retry.ts:60-84` — backoff boundary; check the off-by-one between attempts 4 and 5
+> These targets and every MISSING row are candidates for `Accepted without deep review` in `learn-ledger`.
+```
+
+Field rules:
+
+- **State**: `OK` only when a real test or command output proves the constraint. No test, mock-only coverage, or a requirement only described in prose → `MISSING` (add the reason in parentheses). Manual command evidence (e.g. a `curl` run) is allowed — record the command and mark it `MANUAL`.
+- **Spec ↔ Evidence** lists every item in `Hard Constraints` first, then every other requirement in the spec/tickets.
+- **Unrequested Assumptions** is where the implementer quietly decided for the user — a default value, a fallback, a bypass, an extra module. Write `None` when there is none.
+- **Seam & Boundary Check** compares against the seams the spec agreed and the spec's module/state ownership. Write `None` when clean.
+- **Human Verify** is 1–2 places, never a reading list. Pick the riskiest assumption or the thinnest evidence.
+
+## Rules
+
+- **Skip style.** Formatting, naming, phrasing, and general refactoring are not findings here.
+- **Report, do not fix.** Do not edit code and do not reopen the design. The user decides whether to merge, send back, or accept.
+- **No evidence, no OK.** Never mark a row `OK` from the implementer's summary or from reading the code alone.
+- When everything is clean, the four blocks still print — `None` in blocks 2–3 and one or two targets in block 4.
