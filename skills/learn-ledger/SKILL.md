@@ -43,9 +43,13 @@ Output this exact structure in chat:
 ### Step 3 — Wait for Calibration Check
 
 Wait for the user's 1-line answer before saving.
-- If the answer exposes a real blind spot or the user asks to inspect an `Accepted without deep review` area deeper:
-  - Clarify the gap concisely.
-  - If the `archify` skill is installed in the environment, you may offer to generate a visual dataflow/sequence diagram for that specific area on request (never auto-run `archify` on every session).
+- Check the answer against these three explicit triggers:
+  1. **Mismatch**: the user's explanation conflicts with the actual code or `git diff` behavior.
+  2. **Explicit gap**: the user answers that they do not know, skipped reading it, or are unsure.
+  3. **Multi-layer complexity (on request)**: the unreviewed change spans 3+ modules/layers and the user asks to inspect it visually.
+- When any of (1)–(3) triggers:
+  - Explain the exact gap concisely first.
+  - If the `archify` skill is installed in the environment, offer to generate a targeted dataflow/sequence diagram for that specific area (never auto-run `archify` on every session, and never run it unless the user agrees).
 
 ### Step 4 — Write to `~/learn-ledger/YYYY-MM-DD.md`
 
