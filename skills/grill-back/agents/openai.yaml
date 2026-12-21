@@ -1,0 +1,6 @@
+interface:
+  display_name: "Grill Back"
+  short_description: "Decision interview with no recommendations and an explain-back gate"
+
+policy:
+  allow_implicit_invocation: false

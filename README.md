@@ -35,26 +35,42 @@ A design interview that refuses to answer for you.
 
 ## Install
 
-With the `skills` CLI:
+With the `skills` CLI (installs into Claude Code, Codex, and other supported agents):
 
 ```bash
 npx skills add FRONT-JB/no-surrender
 ```
 
-Or copy the skill file into your agent's skills directory:
+Or copy manually into your agent's skills directory (Claude Code reads `.claude/skills/`, Codex reads `.agents/skills/`):
 
 ```bash
-mkdir -p .agents/skills/grill-back
+# Claude Code (project) — use ~/.claude/skills/grill-back for personal
+mkdir -p .claude/skills/grill-back
+curl -fsSL https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/grill-back/SKILL.md \
+  -o .claude/skills/grill-back/SKILL.md
+
+# OpenAI Codex (project) — use ~/.agents/skills/grill-back for personal
+mkdir -p .agents/skills/grill-back/agents
 curl -fsSL https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/grill-back/SKILL.md \
   -o .agents/skills/grill-back/SKILL.md
+curl -fsSL https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/grill-back/agents/openai.yaml \
+  -o .agents/skills/grill-back/agents/openai.yaml
 ```
 
-`grill-back` sets `disable-model-invocation: true`, so the agent will not reach for it on its own. Invoke it explicitly (`/grill-back`, "grill me back", "grill my plan").
+If you use both Claude Code and Codex in the same repository, keep the skill in one directory and symlink the other (both agents follow symlinked skill folders).
+
+Explicit invocation only in both agents:
+- **Claude Code**: enforced via `disable-model-invocation: true` in `SKILL.md` — invoke with `/grill-back`.
+- **OpenAI Codex**: enforced via `policy.allow_implicit_invocation: false` in `agents/openai.yaml` — invoke with `$grill-back` (or `/skills`).
 
 ## Usage
 
 ```
+# Claude Code
 /grill-back I want a webhook retry queue for the billing service.
+
+# OpenAI Codex
+$grill-back I want a webhook retry queue for the billing service.
 ```
 
 The agent opens with Phase 0:
