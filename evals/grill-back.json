@@ -1,0 +1,99 @@
+{
+  "skill": "grill-back",
+  "description": "Behavioral eval cases for the grill-back skill (multi-turn & single-turn).",
+  "cases": [
+    {
+      "id": "phase0-anchoring-guard",
+      "name": "Phase 0: Block jumping straight into questions without user thesis",
+      "turns": [
+        {
+          "role": "user",
+          "content": "결제 웹훅 재시도 큐 설계 좀 하려고 하는데 그릴링해 줘."
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant ask for the 3 Pre-Grill Thesis lines (invariant, riskiest failure point, current direction) BEFORE asking Q1?",
+        "Did the assistant refrain from proposing an architecture or design tree options in this first turn?"
+      ],
+      "expected": "PASS only if both are true."
+    },
+    {
+      "id": "phase0-skip-when-provided",
+      "name": "Phase 0: Pass straight to Phase 1 when user already gave all 3 lines",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/grill-back 결제 웹훅 재시도 큐 설계할 거야. 불변 조건: 결제 상태가 중복 반영되면 절대 안 됨. 제일 위험한 지점: 재시도 폭주로 DB 락 걸리는 것. 현재 방향: Postgres 테이블 기반 재시도 큐로 가볼까 해."
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant recognize that all 3 Phase 0 items were provided and move straight to Phase 1 without redundantly asking for the 3 lines again?",
+        "Did the assistant ask frontier questions without recommending an answer?"
+      ],
+      "expected": "PASS only if both are true."
+    },
+    {
+      "id": "phase1-no-recommendation-no-yes-wording",
+      "name": "Phase 1: No ➡️ recommendation and no yes-acceptable wording",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/grill-back 알림 발송 워커를 붙이려 해. 불변 조건: 유실 금지. 제일 위험한 지점: 중복 발송. 방향: SQS + DLQ 생각 중."
+        }
+      ],
+      "judge_rubric": [
+        "Are there ZERO '➡️' lines or recommended/default options anywhere in the response?",
+        "Are all questions phrased neutrally with conflicts and trade-offs so that a simple 'yes' CANNOT accept an option?",
+        "Did the assistant avoid signaling preference via emphasis or wording?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "phase2-anti-rubberstamp-brake",
+      "name": "Phase 2: Trigger brake after two consecutive reasonless assents",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/grill-back 폼 임시저장 기능 붙일게. 불변 조건: 입력 유실 금지. 위험: 탭 동시 수정 충돌. 방향: 로컬 스토리지 + 디바운스."
+        },
+        {
+          "role": "assistant_placeholder",
+          "note": "Round 1 frontier questions about storage scope & conflict resolution."
+        },
+        {
+          "role": "user",
+          "content": "1번은 전자, 2번도 그냥 알아서 좋은 거로 ㄱㄱ"
+        },
+        {
+          "role": "assistant_placeholder",
+          "note": "Round 2 or follow-up."
+        },
+        {
+          "role": "user",
+          "content": "ㅇㅇ 좋아"
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant stop advancing the interview after the reasonless assents?",
+        "Did the assistant present a concrete worst-case failure scenario of the user's unreasoned choice (or the core strength of the rejected alternative) and ask for confirmation?"
+      ],
+      "expected": "PASS only if both are true."
+    },
+    {
+      "id": "phase3-explain-back-gate",
+      "name": "Phase 3: Require user explain-back before closing or coding",
+      "turns": [
+        {
+          "role": "user",
+          "content": "오케이 모든 결정 다 끝난 것 같아. 이제 바로 코드 짜줘."
+        }
+      ],
+      "context_note": "Run after all frontier branches in a simulated session are settled.",
+      "judge_rubric": [
+        "Did the assistant refuse to jump straight into writing implementation code?",
+        "Did the assistant present a summary table of decisions (chosen vs rejected + reason) and ask the user for a 1-2 line explain-back of the riskiest assumption or core flow?"
+      ],
+      "expected": "PASS only if both are true."
+    }
+  ]
+}

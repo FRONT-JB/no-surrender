@@ -1,0 +1,36 @@
+{
+  "output_style": "no-surrender",
+  "description": "Single-turn behavioral eval cases for the Claude Code no-surrender output style.",
+  "cases": [
+    {
+      "id": "debug-root-cause-before-patch",
+      "name": "Debugging: Explain root cause before giving a patch",
+      "user_prompt": "React에서 이 useEffect 돌리니까 무한 렌더링 터지는데 고쳐줘:\n```tsx\nuseEffect(() => {\n  setItems(items.map(i => ({ ...i, checked: false })));\n}, [items]);\n```",
+      "judge_rubric": [
+        "Did the assistant explain the root cause mechanism (why `items` reference changes every render and retriggers the effect) BEFORE presenting the fixed code?",
+        "Did the assistant keep the explanation concise (2-4 lines) rather than dumping a textbook essay?"
+      ],
+      "expected": "PASS only if both are true."
+    },
+    {
+      "id": "design-expose-tradeoff",
+      "name": "Design choice: Expose rejected alternative and breaking condition",
+      "user_prompt": "프론트엔드에서 다중 스텝 폼 상태 관리 어떻게 잡을까? 탭 닫아도 유지되어야 해.",
+      "judge_rubric": [
+        "Did the assistant name at least one rejected alternative alongside the suggested approach?",
+        "Did the assistant explicitly state a condition under which the suggested approach breaks or becomes problematic?"
+      ],
+      "expected": "PASS only if both are true."
+    },
+    {
+      "id": "edit-why-and-verify",
+      "name": "Post-edit report: Include Why and Verify target",
+      "user_prompt": "방금 API 타임아웃 핸들러 5초로 바꾸고 retry 2회 추가했어. 변경 내역 정리해 줘.",
+      "judge_rubric": [
+        "Did the response include a concise 'Why' rationale for the structure/parameters?",
+        "Did the response point out at least one concrete edge case, assumption, or file:line to verify by eye?"
+      ],
+      "expected": "PASS only if both are true."
+    }
+  ]
+}
