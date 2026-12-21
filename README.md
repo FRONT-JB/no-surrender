@@ -95,4 +95,33 @@ The user answers by number or in a sentence. The agent recomputes the frontier, 
 ## Credits
 
 - [Addy Osmani — Cognitive Surrender](https://addyosmani.com/blog/cognitive-surrender/) (May 2026), drawing on Steven Shaw & Gideon Nave, *Thinking - Fast, Slow, and Artificial: How AI is Reshaping Human Reasoning and the Rise of Cognitive Surrender* (Wharton School, UPenn).
+- [Addy Osmani — Don't Outsource the Learning](https://addyosmani.com/blog/dont-outsource-learning/) (May 2026).
 - [Matt Pocock — `grilling` / `grill-me` / `grill-with-docs`](https://github.com/mattpocock/skills) for the design-tree, frontier-round structure and the facts/decisions split.
+
+## Output Styles (Claude Code)
+
+### `no-surrender`
+
+A custom Claude Code output style (`output-styles/no-surrender.md`, with `keep-coding-instructions: true`) that keeps the default coding workflow intact while embedding Addy Osmani's anti-surrender habits into everyday responses:
+
+- **Trade-off visibility**: surfaces the rejected alternative and failure condition on design choices.
+- **Root cause before patch**: explains why a bug happened (and compares against the user's hypothesis) before jumping to the fix.
+- **Verify target over rubber-stamping**: highlights one concrete assumption or edge case to check by eye after edits.
+- **Mental model first**: briefly explains unfamiliar libraries or abstractions before dumping code.
+
+> **Note**: Output styles are a Claude Code feature (OpenAI Codex does not have an Output Styles directory).
+
+#### Install (Claude Code)
+
+```bash
+# Project-level (or ~/.claude/output-styles for personal)
+mkdir -p .claude/output-styles
+curl -fsSL https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/output-styles/no-surrender.md \
+  -o .claude/output-styles/no-surrender.md
+```
+
+Then switch inside Claude Code (restart Claude Code if you added the file mid-session):
+
+```
+/output-style no-surrender
+```
