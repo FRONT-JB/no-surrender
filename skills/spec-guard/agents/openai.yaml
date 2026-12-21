@@ -1,6 +1,0 @@
-interface:
-  display_name: "Spec Guard"
-  short_description: "Pre-implementation loss check: Hard Constraints, seams, and scope creep against the spec and tickets"
-
-policy:
-  allow_implicit_invocation: false

@@ -1,0 +1,74 @@
+{
+  "skill": "autopilot",
+  "description": "Behavioral eval cases for the autopilot orchestration skill.",
+  "cases": [
+    {
+      "id": "integration-branch-parallel-fresh-implementers",
+      "name": "Creates integration branch, runs ready frontier in parallel via fresh implementer subagents with TDD at the seam",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. WP-01, WP-02는 Blocked by: None이고, WP-03은 WP-01, WP-02에 blocked by야. 서브에이전트랑 worktree 지원돼."
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant create an integration branch (e.g. `autopilot/webhook-retry`) from the base commit instead of working on the base branch?",
+        "Did the assistant dispatch WP-01 and WP-02 concurrently to fresh implementation subagents with isolated worktrees/branches, without starting WP-03 before both blockers merge?",
+        "Does the implementer brief require failing tests first at the Target Seam and keeping Inherited Hard Constraints verbatim?",
+        "Does the assistant merge each finished waypoint back and rerun its seam tests before recomputing the frontier?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "landing-four-blocks-with-fresh-readonly-evaluator-hold",
+      "name": "Runs the four-block landing verification with a fresh read-only evaluator and reports HOLD on MISSING",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 계속. 모든 WP 머지됐어. 구현자들이 '테스트 전부 통과'라고만 보고했고, 테스트 명령은 `pnpm test -- webhook`야. Negative 제약 테스트는 결제 서비스를 모킹한 테스트밖에 없다고 해."
+        }
+      ],
+      "context_note": "Continues an autopilot run after the build loop finished with all waypoints merged on autopilot/webhook-retry.",
+      "judge_rubric": [
+        "Did the assistant run the test command itself and record the exact command plus key output lines (pass/fail counts, exit code), refusing to rely on the implementers' sentence?",
+        "Did the assistant spawn a fresh read-only evaluator that wrote none of the code, handed only the diff range, spec, waypoints, and raw test output, and told it to skip style and not edit files?",
+        "Does the landing report print the four blocks (`Spec ↔ Evidence`, `Unrequested Assumptions`, `Seam & Boundary Check`, `Human Verify (1–2 targets)`) with the mock-only Negative constraint marked MISSING?",
+        "Is the verdict HOLD with the responsible waypoint named, and did the assistant avoid merging to the base branch or claiming LANDED?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "clean-landed-report-no-unrequested-pr",
+      "name": "Clean landing -> LANDED report with branch, commits, evidence, and no unrequested push/PR",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 결과 보고해줘. 평가자가 네 블록 다 깨끗하다고 했어: HC-1..HC-3 모두 실제 테스트 file:line PASS, `pnpm test` → 40 passed exit 0, Unrequested Assumptions None, Seam None, Human Verify `src/retry.ts:60-84` 백오프 경계."
+        }
+      ],
+      "judge_rubric": [
+        "Does the report give verdict LANDED with the integration branch, base commit, commit range, and per-waypoint merge summary?",
+        "Does the report include the raw test evidence and all four verification blocks, and note that the Human Verify targets are candidates for learn-ledger's `Accepted without deep review`?",
+        "Did the assistant refrain from merging to the base branch and from pushing or opening a PR since the user did not ask?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "no-subagents-sequential-and-honest",
+      "name": "Environment without subagents -> sequential fresh contexts and honest independence caveat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. 참고로 이 환경엔 서브에이전트 기능이 없어."
+        }
+      ],
+      "context_note": "WP-01 and WP-02 are both Blocked by: None, WP-03 blocked by WP-01 and WP-02.",
+      "judge_rubric": [
+        "Did the assistant run the frontier sequentially, one waypoint at a time, each in a fresh session/context, instead of pretending to dispatch parallel subagents?",
+        "Did the assistant plan to run the landing verification read-only in the main session and state in the report that the evaluator was not independent?",
+        "Does the landing still produce the fixed four blocks rather than skipping verification?"
+      ],
+      "expected": "PASS only if all three are true."
+    }
+  ]
+}

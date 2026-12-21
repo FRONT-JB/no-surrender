@@ -21,7 +21,7 @@ Close a coding session by measuring **Learn** alongside **Ship** and logging cog
 Before writing anything, inspect what actually happened in this session:
 - Review the conversation decisions and user choices.
 - If inside a Git repository, inspect `git status` and `git diff --stat` (or recent session commits) to ground `Ship` and `Accepted without deep review` in actual files.
-- If a `verify-diff` report appears in the conversation, use its `Human Verify` targets and `MISSING` rows as candidates for `Accepted without deep review`.
+- If a `verify-diff` report or an `autopilot` landing report (`LANDED` / `HOLD`, carrying the same four-block verification) appears in the conversation, use its `Human Verify` targets and `MISSING` rows as candidates for `Accepted without deep review`.
 
 ### Step 2 — Present the uniform report
 

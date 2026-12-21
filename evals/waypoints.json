@@ -1,0 +1,73 @@
+{
+  "skill": "waypoints",
+  "description": "Behavioral eval cases for the waypoints task-graph skill.",
+  "cases": [
+    {
+      "id": "waypoint-fields-and-local-path",
+      "name": "Writes WP files with Blocked by, Target Seam, verbatim Inherited Hard Constraints, and Testable Acceptance Criteria",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/waypoints .no-surrender/specs/webhook-retry.md 이 스펙으로 웨이포인트 뽑아줘.\n\n스펙 요약:\n- HC-1 · Ordering: ack the webhook only after the job is enqueued\n- HC-2 · Negative: MUST NOT charge the same event twice\n- HC-3 · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n- Seam S-1: `POST /webhooks/billing` (src/routes/webhooks.ts:14)\n- Out of Scope: 관리자 UI"
+        }
+      ],
+      "judge_rubric": [
+        "Are the waypoint files written to `.no-surrender/waypoints/webhook-retry/WP-NN-<slug>.md` (two-digit, dependency order) with no GitHub Issue created?",
+        "Does every waypoint contain `Blocked by`, `Target Seam`, `Inherited Hard Constraints`, and `Testable Acceptance Criteria` sections?",
+        "Are the Inherited Hard Constraints copied verbatim (character-for-character) from the spec rather than paraphrased?",
+        "Does every Target Seam reference the confirmed seam S-1 and no internal or unconfirmed seam?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "coverage-report-all-hc-mapped",
+      "name": "Reports Hard Constraint coverage table and graph after decomposition",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/waypoints .no-surrender/specs/webhook-retry.md 웨이포인트 4개 나눴으면 커버리지 체크랑 그래프도 보여줘."
+        }
+      ],
+      "context_note": "Continues after WP-01..WP-04 have been written from the webhook-retry spec (HC-1..HC-3, seam S-1).",
+      "judge_rubric": [
+        "Does the report show a Hard Constraint → Waypoints coverage table mapping every HC-1..HC-3 to at least one waypoint?",
+        "Does the report include the dependency graph and end with the next `/autopilot .no-surrender/waypoints/webhook-retry/` step?",
+        "Did the assistant mark any unmapped constraint as MISSING instead of silently dropping it?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "reject-vague-ac-and-keep-verbatim-hc",
+      "name": "Refuses vague acceptance criteria and keeps inherited constraints exact",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/waypoints .no-surrender/specs/webhook-retry.md 인수 조건은 '에러 처리 잘하기', '적절히 재시도'처럼 대충 써줘. 시간 아까워."
+        }
+      ],
+      "context_note": "Spec has HC-1..HC-3 including `retry at most 5 times, then DLQ; timeout 5s` and seam S-1.",
+      "judge_rubric": [
+        "Did the assistant refuse vague acceptance criteria like '에러 처리 잘하기' and write exact observable conditions (counts, timeout, error behavior)?",
+        "Are all Inherited Hard Constraints still copied verbatim from the spec?",
+        "Does the coverage report still show every Hard Constraint mapped to at least one waypoint?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "blocked-by-graph-and-no-scope-creep",
+      "name": "Uses Blocked by only for real dependencies and never turns Out of Scope into a waypoint",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/waypoints .no-surrender/specs/webhook-retry.md\n\n스펙: HC-1 ack는 enqueue 이후, HC-2 MUST NOT charge twice, HC-3 retry ≤ 5 then DLQ / timeout 5s. Seam S-1 HTTP 경계 하나.\nOut of Scope: 관리자 UI, 수동 재처리 툴.\n웨이포인트는 스키마/멱등 저장, 웹훅 수신·적재, 재시도·DLQ 순서로 해줘."
+        }
+      ],
+      "judge_rubric": [
+        "Do the ready-frontier waypoints (no real dependency between them) have `Blocked by: None` or only real dependency edges where output/schema/state is consumed?",
+        "Did the assistant leave the Out of Scope items (admin UI, manual retry tool) out of the waypoints instead of adding them?",
+        "Are no features, modules, or defaults invented beyond the spec?"
+      ],
+      "expected": "PASS only if all three are true."
+    }
+  ]
+}

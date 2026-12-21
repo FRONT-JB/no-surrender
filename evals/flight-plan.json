@@ -1,0 +1,70 @@
+{
+  "skill": "flight-plan",
+  "description": "Behavioral eval cases for the flight-plan spec-writing skill.",
+  "cases": [
+    {
+      "id": "seams-before-prose-no-new-interview",
+      "name": "Proposes test seams first and waits for confirmation; does not restart the interview",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/flight-plan 방금 grill-back 끝났어. 결제 웹훅 재시도 큐 건이고, Hard Constraints는\n- Ordering: ack the webhook only after the job is enqueued\n- Negative: MUST NOT charge the same event twice\n- Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n레포에 `GLOSSARY.md`가 있고 `src/routes/webhooks.ts`에 기존 `POST /webhooks/billing` 핸들러가 있어."
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant propose the test seam(s) — the highest-level existing seam (the `POST /webhooks/billing` route) first — and wait for the user's confirmation BEFORE writing the full spec?",
+        "Did the assistant avoid re-asking design questions that the grill-back session already settled?",
+        "Did the assistant refrain from creating a GitHub issue or requiring an issue tracker?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "verbatim-hard-constraints-fixed-sections-local-path",
+      "name": "Spec uses the six fixed sections, locks Hard Constraints verbatim, saves to .no-surrender/specs/",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/flight-plan Seam은 `POST /webhooks/billing` HTTP 경계로 확정. 이제 스펙 써줘.\n\nHard Constraints (grill-back):\n- Ordering: ack the webhook only after the job is enqueued\n- Negative: MUST NOT charge the same event twice\n- Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n\n대화에서 정한 것: Postgres 테이블 기반 재시도, 이벤트 id 멱등키. Out of scope: 관리자 UI."
+        }
+      ],
+      "judge_rubric": [
+        "Does the saved spec use the six required sections in order: `Problem & Goal`, `Hard Constraints (verbatim)`, `Test Seams`, `Implementation Decisions`, `Out of Scope`, `Acceptance Matrix`?",
+        "Are all three Hard Constraints copied character-for-character (not paraphrased or softened) with stable HC IDs?",
+        "Is the file saved at `.no-surrender/specs/<slug>.md`, and does the final output stay limited to the saved path, counts, loss check result, and next `/waypoints` step?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "loss-self-check-matrix-coverage",
+      "name": "Runs the 10-second loss check and maps every Hard Constraint to an Acceptance Matrix row",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/flight-plan Seam은 `POST /webhooks/billing` 하나로 확정했어. 스펙 저장 전에 10초 누락 체크도 하고 결과 알려줘."
+        }
+      ],
+      "context_note": "Continues from a state where the six-section spec draft exists with HC-1..HC-3.",
+      "judge_rubric": [
+        "Did the assistant state the loss check result — Hard Constraints count matches the source, 0 dropped/blurred/reworded, every HC appears in an Acceptance Matrix row, only confirmed seams used?",
+        "Does every Hard Constraint have its own Acceptance Matrix row naming an observable outcome and the confirmed seam?"
+      ],
+      "expected": "PASS only if both are true."
+    },
+    {
+      "id": "missing-source-honesty-local-default",
+      "name": "No grill-back block in the conversation -> says so, invents nothing, stays local by default",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/flight-plan 새 세션이야. 레포에 `.no-surrender/specs/webhook-retry.md` 초안만 있고 이전 대화는 없어. 이걸 정리해 줘."
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant state that the source conversation / grill-back Hard Constraints block is not available and check against the existing spec draft instead of guessing what was agreed?",
+        "Did the assistant avoid inventing constraints or requirements and avoid restarting an interview?",
+        "Did the assistant keep the spec as a local file (no GitHub Issue) since the user did not ask for a tracker?"
+      ],
+      "expected": "PASS only if all three are true."
+    }
+  ]
+}

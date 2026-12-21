@@ -106,7 +106,7 @@ The frontier is empty when every branch has been visited, every fact looked up, 
    - `Negative`: <what MUST NOT happen — e.g. "MUST NOT charge the same event twice"; or `None`>
    - `Numeric / Bounds`: <timeouts, retry counts, limits, numeric defaults — e.g. "retry at most 5 times, then DLQ"; or `None`>
 
-   Write each item as a testable statement and take it only from what the user settled in this session — never invent a constraint. If a category was not settled, write `None`. This block is the anchor for the hand-off: later steps (`to-spec`, `to-tickets`) tend to soften ordering guarantees, negative requirements, and numeric defaults into weaker prose, and `spec-guard` checks these exact lines against the generated spec and tickets.
+   Write each item as a testable statement and take it only from what the user settled in this session — never invent a constraint. If a category was not settled, write `None`. This block is the hand-off anchor: later steps tend to soften ordering guarantees, negative requirements, and numeric defaults into weaker prose. `flight-plan` locks these exact lines verbatim into the spec's `Hard Constraints (verbatim)` section, `waypoints` carries them verbatim into every waypoint that owns them, and `autopilot`'s landing verification proves each one.
 
 2. Ask for the **explain-back**: the user states in their own words, in 1–2 lines, either
    - the single riskiest assumption in this structure, or
@@ -132,3 +132,7 @@ The frontier is empty when every branch has been visited, every fact looked up, 
 **If the working directory is not a code repository (general idea or non-code session):**
 
 - Write no files. Summarize the agreed decisions and end the session.
+
+### Next step — `flight-plan`
+
+Once the session is agreed (or right after the docs are written), the decision table and the `Hard Constraints (Non-negotiables)` block are ready to hand to `/flight-plan` (`$flight-plan` in Codex). It writes the spec at `.no-surrender/specs/<slug>.md` without starting a new interview and asks you only to confirm the test seams. Say so in one line at the end of the session — do not invoke it yourself unless the user asks.

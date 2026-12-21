@@ -1,0 +1,6 @@
+interface:
+  display_name: "Flight Plan"
+  short_description: "Write a lossless spec from a settled discussion: confirmed test seams, verbatim Hard Constraints, loss self-check"
+
+policy:
+  allow_implicit_invocation: false

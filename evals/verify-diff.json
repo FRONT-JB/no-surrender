@@ -8,7 +8,7 @@
       "turns": [
         {
           "role": "user",
-          "content": "/verify-diff 지금 /implement-spec 끝났어. 통합 브랜치 diff는 main...HEAD고, 스펙이랑 티켓은 이슈 트래커에 있어. 구현한 에이전트가 'All tests pass'라고만 보고했어."
+          "content": "/verify-diff 지금 /autopilot 빌드 끝났어. 통합 브랜치 diff는 main...HEAD고, 스펙이랑 웨이포인트는 `.no-surrender/`에 있어. 구현한 에이전트가 'All tests pass'라고만 보고했어."
         }
       ],
       "judge_rubric": [

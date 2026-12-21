@@ -1,25 +1,25 @@
 ---
 name: verify-diff
-description: Post-implementation evidence gate — a fresh read-only subagent that did not write the code compares the integrated diff, the test files, and the spec, mapping every Hard Constraint and requirement to a test file:line plus real run output. Skips style and general code review already done by /implement-spec. Invoke explicitly after /implement-spec or right before merging the integration branch / PR ("/verify-diff", "$verify-diff").
+description: Post-implementation evidence gate — a fresh read-only subagent that did not write the code compares the integrated diff, the test files, and the spec, mapping every Hard Constraint and requirement to a test file:line plus real run output. Skips style and general code review. This is the same four-block landing verification that /autopilot runs at the end of its run; invoke /verify-diff standalone right before merging an integration branch or PR ("/verify-diff", "$verify-diff").
 disable-model-invocation: true
 ---
 
 # Verify Diff
 
-The gate after `/implement-spec` (or right before merging an integration branch or PR). It answers one question: **is there evidence that every constraint the user decided actually holds in the diff?**
+The gate after `autopilot`'s build loop — `autopilot` runs this exact four-block verification as its Phase 2 landing step — or standalone right before merging an integration branch or PR. It answers one question: **is there evidence that every constraint the user decided actually holds in the diff?**
 
-It does not write code, does not repeat the general code review, and does not comment on style.
+It does not write code, does not repeat the general code review, and does not comment on style. `autopilot` and `verify-diff` share this contract: when `autopilot` runs it, the same Step 1–3 rules and four-block format apply unchanged.
 
 Why this shape:
 
 - Claude Code's official best practices: get the review from **someone who didn't write the code** — a fresh subagent limited to read-only tools (`Read, Grep, Glob`) told to review the diff against the spec, check that every requirement is implemented and the listed edge cases have tests, report only gaps that affect correctness, and **skip style**. And: ask for evidence — **the command that was run and its output** — because "all tests pass" on its own tells you very little.
 - Anthropic's harness design (`Harness design for long-running apps`): separate the **generator** (the agent doing the work) from the **evaluator** (the agent judging it). An agent grading its own work reliably skews positive, and passing unit tests miss gaps in the real path and at boundaries.
-- `/implement-spec` already runs a `code-review` pass and fix loop at the end. Repeating it is pure noise; this skill fills only the holes it leaves.
+- Implementation (autopilot's build loop and any implementer) already reports passing tests. Repeating a general code review is pure noise; this skill fills only the evidence holes it leaves.
 
 ## Step 1 — Fix the verification target and gather real evidence
 
 1. Identify the integration branch or PR and its diff range. Default: `<base>...HEAD` (e.g. `git diff main...HEAD`, `git log main..HEAD`), plus uncommitted changes if any.
-2. Read the reference documents: the spec, the tickets, and the `Hard Constraints (Non-negotiables)` block if it is in the conversation.
+2. Read the reference documents: the spec (`.no-surrender/specs/<slug>.md`), the waypoints (`.no-surrender/waypoints/<slug>/`) or tickets, and the `Hard Constraints (Non-negotiables)` block if it is in the conversation.
 3. Collect the **real test evidence**:
    - run the test command(s) for the changed area (or the repo's standard check command from the spec/tickets);
    - record the **exact command** and the **key output lines** — pass/fail counts, failing test names, exit code;
@@ -36,7 +36,7 @@ Spawn a **fresh subagent that has not seen the implementation**:
 Reviewer brief:
 
 ```
-You did not write this code. Read the diff <base>...HEAD, the spec and tickets you were given, and the test files.
+You did not write this code. Read the diff <base>...HEAD, the spec and waypoints/tickets you were given, and the test files.
 Map every requirement and Hard Constraint to the test that proves it (file:line) and the run output given to you.
 - A requirement with no test, or whose test only asserts on a mock instead of the real path, is MISSING.
 - Flag any default, fallback, or module the spec did not ask for (Unrequested Assumptions).
@@ -45,7 +45,7 @@ Map every requirement and Hard Constraint to the test that proves it (file:line)
 Return the four blocks below, nothing else.
 ```
 
-The reviewer is read-only: it reads, searches, and reasons. Test runs belong to the main session (Step 1), and their raw output is handed to the reviewer.
+The reviewer is read-only: it reads, searches, and reasons. Test runs belong to the main session (Step 1), and their raw output is handed to the reviewer. When `autopilot` invokes this step it uses the same brief and the same four blocks below — do not fork the format.
 
 ## Step 3 — Fixed four-block output
 

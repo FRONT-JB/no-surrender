@@ -1,0 +1,6 @@
+interface:
+  display_name: "Autopilot"
+  short_description: "Run the waypoint graph in parallel on an integration branch, then the four-block landing verification by a fresh evaluator"
+
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Waypoints"
+  short_description: "Split a spec into a Blocked-by task graph of verifiable waypoints with verbatim Hard Constraints and a coverage check"
+
+policy:
+  allow_implicit_invocation: false
