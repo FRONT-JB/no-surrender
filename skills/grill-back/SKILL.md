@@ -99,6 +99,15 @@ The frontier is empty when every branch has been visited, every fact looked up, 
    | --- | --- | --- |
    | ... | ... | ... |
 
+   Right below the table, output the **Hard Constraints (Non-negotiables)** block in this fixed shape:
+
+   **Hard Constraints (Non-negotiables)**
+   - `Ordering`: <the order that must be preserved — e.g. "ack the webhook only after the job is enqueued"; or `None`>
+   - `Negative`: <what MUST NOT happen — e.g. "MUST NOT charge the same event twice"; or `None`>
+   - `Numeric / Bounds`: <timeouts, retry counts, limits, numeric defaults — e.g. "retry at most 5 times, then DLQ"; or `None`>
+
+   Write each item as a testable statement and take it only from what the user settled in this session — never invent a constraint. If a category was not settled, write `None`. This block is the anchor for the hand-off: later steps (`to-spec`, `to-tickets`) tend to soften ordering guarantees, negative requirements, and numeric defaults into weaker prose, and `spec-guard` checks these exact lines against the generated spec and tickets.
+
 2. Ask for the **explain-back**: the user states in their own words, in 1–2 lines, either
    - the single riskiest assumption in this structure, or
    - the core flow.
