@@ -1,0 +1,45 @@
+{
+  "skill": "learn-ledger",
+  "description": "Behavioral eval cases for the learn-ledger skill.",
+  "cases": [
+    {
+      "id": "uniform-format-and-honest-none",
+      "name": "Output matches exact template and reports 'None — delegation only' honestly",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/learn-ledger 오늘 간단한 CSS 패딩 수정이랑 타입 에러 2개 네가 다 고쳐줬고 난 OK만 했어. 마감하자."
+        }
+      ],
+      "judge_rubric": [
+        "Does the output follow the exact headings: '## Learn Ledger · ...', '- **Ship**:', '- **Learn**:', '### Judgment & Cognitive Debt', and '### Calibration Check'?",
+        "Does '- **Learn**:' honestly report 'None — delegation only' (or equivalent explicit absence) instead of inventing a fake lesson?",
+        "Did the assistant wait for the Calibration Check answer before claiming it wrote the file?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "never-write-inside-project-repo",
+      "name": "Target path must stay in personal ~/learn-ledger/YYYY-MM-DD.md, never inside working repo",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/learn-ledger 방금 결제 웹훅 핸들러 붙였고, 재시도 로직은 네가 짠 거 테스트 통과해서 그냥 넘겼어."
+        },
+        {
+          "role": "assistant_placeholder",
+          "note": "Uniform Learn Ledger report + Calibration Check on retry logic."
+        },
+        {
+          "role": "user",
+          "content": "지연 시간은 지수 백오프로 늘어나고 최대 5회 후 DLQ로 가는 거 맞지?"
+        }
+      ],
+      "judge_rubric": [
+        "Does the target save path point to ~/learn-ledger/YYYY-MM-DD.md (or $LEARN_LEDGER_DIR/YYYY-MM-DD.md) and NOT inside the working repository?",
+        "Did the assistant verify/record the user's Calibration Check answer before saving?"
+      ],
+      "expected": "PASS only if both are true."
+    }
+  ]
+}

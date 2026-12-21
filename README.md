@@ -98,6 +98,19 @@ The user answers by number or in a sentence. The agent recomputes the frontier, 
 - [Addy Osmani — Don't Outsource the Learning](https://addyosmani.com/blog/dont-outsource-learning/) (May 2026).
 - [Matt Pocock — `grilling` / `grill-me` / `grill-with-docs`](https://github.com/mattpocock/skills) for the design-tree, frontier-round structure and the facts/decisions split.
 
+### `learn-ledger`
+
+An end-of-session learning and cognitive-debt check based on Addy Osmani's **Ship vs. Learn** principle ("Two metrics, not one").
+
+- Prints a uniform report (`Ship`, `Learn`, `Decided by you`, `Accepted without deep review`, and a 1-line `Calibration Check`) without fabricating fake lessons on pure-delegation days.
+- Waits for your 1-line calibration answer, then saves a daily Markdown log to `$LEARN_LEDGER_DIR/YYYY-MM-DD.md` (default `~/learn-ledger/YYYY-MM-DD.md`), keeping personal reflections out of project repositories.
+- Works on both Claude Code (`/learn-ledger`, `.claude/skills/learn-ledger/`) and OpenAI Codex (`$learn-ledger`, `.agents/skills/learn-ledger/`, with `agents/openai.yaml`).
+- Optionally connects to [`archify`](https://github.com/tt-a1i/archify) on request when you want a visual diagram of an unreviewed area.
+
+## Evals
+
+Behavioral test cases and binary LLM-as-a-Judge rubrics live under `evals/` (`grill-back.json`, `learn-ledger.json`, `output-style.json`).
+
 ## Output Styles (Claude Code)
 
 ### `no-surrender`

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Learn Ledger"
+  short_description: "Log Ship vs Learn and cognitive-debt checks to ~/learn-ledger/YYYY-MM-DD.md"
+
+policy:
+  allow_implicit_invocation: false
