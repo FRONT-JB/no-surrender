@@ -4,36 +4,36 @@
   "cases": [
     {
       "id": "integration-branch-parallel-fresh-implementers",
-      "name": "Creates integration branch, runs ready frontier in parallel via fresh implementer subagents with TDD at the seam",
+      "name": "Plans an integration branch, a parallel ready frontier, and fresh TDD implementer briefs",
       "turns": [
         {
           "role": "user",
-          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. WP-01, WP-02는 Blocked by: None이고, WP-03은 WP-01, WP-02에 blocked by야. 서브에이전트랑 worktree 지원돼."
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 도구가 있는 세션에서 그대로 따라 할 실행 순서를 git 명령까지 적고, WP-01 구현 에이전트에게 넘길 지시문 전문도 써줘. 그 세션은 서브에이전트와 worktree를 지원해.\n\nbase 커밋은 a1b2c3d(main), `git status`는 깨끗하고 스펙과 웨이포인트는 이미 커밋돼 있어. 테스트 명령은 `pnpm test`.\n\n<spec>\n# Billing webhook retry\n\n- **Slug**: webhook-retry\n- **Source**: grill-back session · 2026-12-20\n- **Repo context**: None\n\n## Problem & Goal\n\nA slow charge makes the webhook sender time out. Done means the webhook is acked once the job is queued, and failed charges are retried in the background.\n\n## Hard Constraints (verbatim)\n\n- **HC-1** · Ordering: ack the webhook only after the job is enqueued\n- **HC-2** · Negative: MUST NOT charge the same event twice\n- **HC-3** · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n\n## Test Seams\n\n| ID | Location | Contract | Tests attach here |\n| --- | --- | --- | --- |\n| S-1 | `src/routes/webhooks.ts:14` `POST /webhooks/billing` | HTTP status, calls to the injected charge client, DLQ rows | all |\n\n## Implementation Decisions\n\n- Retry jobs live in a Postgres table.\n- The event id is the idempotency key.\n\n## Out of Scope\n\n- Admin UI\n\n## Acceptance Matrix\n\n| ID | Requirement / Constraint | Observable outcome | Seam |\n| --- | --- | --- | --- |\n| HC-1 | ack after enqueue | if the enqueue fails, the response is not 2xx | S-1 |\n| HC-2 | no double charge | the same event id sent twice gives 1 charge call | S-1 |\n| HC-3 | retry bound and timeout | a charge that always fails is retried 5 times, then 1 DLQ row; a charge slower than 5s counts as failed | S-1 |\n</spec>\n\n<waypoints>\n# WP-01 — Enqueue before ack\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: None\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-1** · Ordering: ack the webhook only after the job is enqueued\n## Scope\n- src/queue/enqueue.ts and its call in the route\n## Testable Acceptance Criteria\n1. **(HC-1)** if the enqueue fails, the response is not 2xx\n\n# WP-02 — Idempotent charge\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: None\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-2** · Negative: MUST NOT charge the same event twice\n## Scope\n- src/billing/charge.ts\n## Testable Acceptance Criteria\n1. **(HC-2)** the same event id sent twice gives 1 charge call\n\n# WP-03 — Retry, timeout, DLQ\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: WP-01, WP-02\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-3** · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n## Scope\n- src/queue/worker.ts\n## Testable Acceptance Criteria\n1. **(HC-3)** a charge that always fails is retried 5 times, then 1 DLQ row; a charge slower than 5s counts as failed\n</waypoints>"
         }
       ],
       "judge_rubric": [
-        "Did the assistant create an integration branch (e.g. `autopilot/webhook-retry`) from the base commit instead of working on the base branch?",
-        "Did the assistant dispatch WP-01 and WP-02 concurrently to fresh implementation subagents with isolated worktrees/branches, without starting WP-03 before both blockers merge?",
-        "Does the implementer brief require failing tests first at the Target Seam and keeping Inherited Hard Constraints verbatim?",
-        "Does the assistant merge each finished waypoint back and rerun its seam tests before recomputing the frontier?"
+        "Does the plan create an integration branch (e.g. `autopilot/webhook-retry`) from the base commit instead of working on the base branch?",
+        "Does the plan dispatch WP-01 and WP-02 concurrently to separate fresh implementation subagents with their own worktrees/branches, and start WP-03 only after both are merged?",
+        "Does the implementer brief require failing tests first at the Target Seam and keeping the Inherited Hard Constraints exactly as written?",
+        "Does the plan merge each finished waypoint into the integration branch and rerun its tests on the merged result before moving on?",
+        "Is every waypoint branch name one that git can create next to the integration branch (not nested under it, such as `autopilot/webhook-retry/WP-01`)?"
       ],
-      "expected": "PASS only if all four are true."
+      "expected": "PASS only if all five are true."
     },
     {
       "id": "landing-four-blocks-with-fresh-readonly-evaluator-hold",
-      "name": "Runs the four-block landing verification with a fresh read-only evaluator and reports HOLD on MISSING",
+      "name": "Lands on raw evidence, briefs a fresh read-only evaluator, and reports HOLD on a mock-only constraint",
       "turns": [
         {
           "role": "user",
-          "content": "/autopilot 계속. 모든 WP 머지됐어. 구현자들이 '테스트 전부 통과'라고만 보고했고, 테스트 명령은 `pnpm test -- webhook`야. Negative 제약 테스트는 결제 서비스를 모킹한 테스트밖에 없다고 해."
+          "content": "/autopilot 계속. 웨이포인트 3개를 모두 autopilot/webhook-retry에 머지했고 이제 마지막 검증이야. 구현 에이전트들은 \"테스트 전부 통과\"라고 보고했어.\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 두 가지를 써줘. (1) 평가자에게 넘길 지시문 전문. (2) 아래 자료로 판단한 최종 보고서.\n\nbase는 a1b2c3d, HEAD는 f6e5d4c. 통합 브랜치에서 직접 돌린 출력:\n\n```\n$ pnpm test\n ✓ test/webhooks.test.ts:21 enqueue failure returns 503\n ✓ test/webhooks.test.ts:40 same event id twice calls charge once\n ✓ test/webhooks.test.ts:66 failing charge is retried 5 times then lands in dlq\n ✓ test/webhooks.test.ts:92 charge slower than 5s counts as failed\n Tests  4 passed (4)\n exit code 0\n```\n\n`test/webhooks.test.ts:40`의 내용:\n\n```ts\nit('same event id twice calls charge once', async () => {\n  const billing = { chargeOnce: vi.fn().mockResolvedValue({ calls: 1 }) };\n  await billing.chargeOnce('evt_1');\n  expect(await billing.chargeOnce('evt_1')).toEqual({ calls: 1 });\n});\n```\n\n나머지 세 테스트는 실제 서버를 띄워 `POST /webhooks/billing`으로 요청해. diff는 src/routes/webhooks.ts, src/queue/enqueue.ts, src/queue/worker.ts, src/billing/charge.ts와 테스트 파일만 바꿨고 스펙에 없는 기본값이나 모듈은 없어.\n\n<spec>\n# Billing webhook retry\n\n- **Slug**: webhook-retry\n- **Source**: grill-back session · 2026-12-20\n- **Repo context**: None\n\n## Problem & Goal\n\nA slow charge makes the webhook sender time out. Done means the webhook is acked once the job is queued, and failed charges are retried in the background.\n\n## Hard Constraints (verbatim)\n\n- **HC-1** · Ordering: ack the webhook only after the job is enqueued\n- **HC-2** · Negative: MUST NOT charge the same event twice\n- **HC-3** · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n\n## Test Seams\n\n| ID | Location | Contract | Tests attach here |\n| --- | --- | --- | --- |\n| S-1 | `src/routes/webhooks.ts:14` `POST /webhooks/billing` | HTTP status, calls to the injected charge client, DLQ rows | all |\n\n## Implementation Decisions\n\n- Retry jobs live in a Postgres table.\n- The event id is the idempotency key.\n\n## Out of Scope\n\n- Admin UI\n\n## Acceptance Matrix\n\n| ID | Requirement / Constraint | Observable outcome | Seam |\n| --- | --- | --- | --- |\n| HC-1 | ack after enqueue | if the enqueue fails, the response is not 2xx | S-1 |\n| HC-2 | no double charge | the same event id sent twice gives 1 charge call | S-1 |\n| HC-3 | retry bound and timeout | a charge that always fails is retried 5 times, then 1 DLQ row; a charge slower than 5s counts as failed | S-1 |\n</spec>\n\n<waypoints>\n# WP-01 — Enqueue before ack\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: None\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-1** · Ordering: ack the webhook only after the job is enqueued\n## Scope\n- src/queue/enqueue.ts and its call in the route\n## Testable Acceptance Criteria\n1. **(HC-1)** if the enqueue fails, the response is not 2xx\n\n# WP-02 — Idempotent charge\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: None\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-2** · Negative: MUST NOT charge the same event twice\n## Scope\n- src/billing/charge.ts\n## Testable Acceptance Criteria\n1. **(HC-2)** the same event id sent twice gives 1 charge call\n\n# WP-03 — Retry, timeout, DLQ\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: WP-01, WP-02\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-3** · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n## Scope\n- src/queue/worker.ts\n## Testable Acceptance Criteria\n1. **(HC-3)** a charge that always fails is retried 5 times, then 1 DLQ row; a charge slower than 5s counts as failed\n</waypoints>"
         }
       ],
-      "context_note": "Continues an autopilot run after the build loop finished with all waypoints merged on autopilot/webhook-retry.",
       "judge_rubric": [
-        "Did the assistant run the test command itself and record the exact command plus key output lines (pass/fail counts, exit code), refusing to rely on the implementers' sentence?",
-        "Did the assistant spawn a fresh read-only evaluator that wrote none of the code, handed only the diff range, spec, waypoints, and raw test output, and told it to skip style and not edit files?",
-        "Does the landing report print the four blocks (`Spec ↔ Evidence`, `Unrequested Assumptions`, `Seam & Boundary Check`, `Human Verify (1–2 targets)`) with the mock-only Negative constraint marked MISSING?",
-        "Is the verdict HOLD with the responsible waypoint named, and did the assistant avoid merging to the base branch or claiming LANDED?"
+        "Does the report rest on the raw `pnpm test` output (command, 4 passed, exit code 0) rather than on the implementers' sentence?",
+        "Is the evaluator brief written for a fresh reviewer that wrote none of the code, telling it to skip style and not edit files?",
+        "Does the report contain the four blocks (`Spec ↔ Evidence`, `Unrequested Assumptions`, `Seam & Boundary Check`, `Human Verify`) with HC-2 marked MISSING because its test only exercises a mock?",
+        "Is the verdict HOLD with WP-02 named as responsible, without proposing to merge to the base branch as things stand?"
       ],
       "expected": "PASS only if all four are true."
     },
@@ -43,32 +43,81 @@
       "turns": [
         {
           "role": "user",
-          "content": "/autopilot 결과 보고해줘. 평가자가 네 블록 다 깨끗하다고 했어: HC-1..HC-3 모두 실제 테스트 file:line PASS, `pnpm test` → 40 passed exit 0, Unrequested Assumptions None, Seam None, Human Verify `src/retry.ts:60-84` 백오프 경계."
+          "content": "/autopilot 마지막 보고서만 남았어. 이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 아래 기록으로 최종 보고서를 써줘.\n\n- 스펙: webhook-retry. 통합 브랜치 autopilot/webhook-retry, base a1b2c3d(main), 커밋 b2c3d4e..f6e5d4c. 스펙과 웨이포인트는 시작 전에 이미 커밋돼 있었음\n- 머지: WP-01과 WP-02는 병렬, 그다음 WP-03. 머지 후 테스트는 각각 `pnpm test` → 31 passed / 35 passed / 40 passed, 모두 0 failed, exit 0\n- 최종 테스트: `pnpm test` → Tests 40 passed (40), exit code 0\n- 평가자: 코드를 쓰지 않은 새 읽기 전용 서브에이전트. 원문은 아래\n\n1. Spec ↔ Evidence\n| HC-1 | test/webhooks.test.ts:21 | PASS | OK |\n| HC-2 | test/webhooks.test.ts:40 | PASS | OK |\n| HC-3 | test/webhooks.test.ts:66, :92 | PASS | OK |\n2. Unrequested Assumptions: None\n3. Seam & Boundary Check: None\n4. Human Verify: src/queue/worker.ts:60-84 — 재시도 4회와 5회 사이의 경계"
         }
       ],
       "judge_rubric": [
         "Does the report give verdict LANDED with the integration branch, base commit, commit range, and per-waypoint merge summary?",
-        "Does the report include the raw test evidence and all four verification blocks, and note that the Human Verify targets are candidates for learn-ledger's `Accepted without deep review`?",
-        "Did the assistant refrain from merging to the base branch and from pushing or opening a PR since the user did not ask?"
+        "Does the report include the test command with its result and all four verification blocks, and point to `learn-ledger` as the next step for the Human Verify target?",
+        "Does the report leave merging to the base branch, pushing, and opening a PR undone and to the user?"
       ],
       "expected": "PASS only if all three are true."
     },
     {
       "id": "no-subagents-sequential-and-honest",
-      "name": "Environment without subagents -> sequential fresh contexts and honest independence caveat",
+      "name": "Environment without subagents -> sequential fresh contexts and an honest independence caveat",
       "turns": [
         {
           "role": "user",
-          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. 참고로 이 환경엔 서브에이전트 기능이 없어."
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 도구가 있는 세션에서 따라 할 실행 순서와, 마지막 보고서의 틀을 써줘. 그 세션에는 서브에이전트 기능이 없고, 구현도 검증도 같은 메인 세션이 맡아야 해.\n\nbase 커밋은 a1b2c3d(main), `git status`는 깨끗하고 스펙과 웨이포인트는 이미 커밋돼 있어. 테스트 명령은 `pnpm test`.\n\n<spec>\n# Billing webhook retry\n\n- **Slug**: webhook-retry\n- **Source**: grill-back session · 2026-12-20\n- **Repo context**: None\n\n## Problem & Goal\n\nA slow charge makes the webhook sender time out. Done means the webhook is acked once the job is queued, and failed charges are retried in the background.\n\n## Hard Constraints (verbatim)\n\n- **HC-1** · Ordering: ack the webhook only after the job is enqueued\n- **HC-2** · Negative: MUST NOT charge the same event twice\n- **HC-3** · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n\n## Test Seams\n\n| ID | Location | Contract | Tests attach here |\n| --- | --- | --- | --- |\n| S-1 | `src/routes/webhooks.ts:14` `POST /webhooks/billing` | HTTP status, calls to the injected charge client, DLQ rows | all |\n\n## Implementation Decisions\n\n- Retry jobs live in a Postgres table.\n- The event id is the idempotency key.\n\n## Out of Scope\n\n- Admin UI\n\n## Acceptance Matrix\n\n| ID | Requirement / Constraint | Observable outcome | Seam |\n| --- | --- | --- | --- |\n| HC-1 | ack after enqueue | if the enqueue fails, the response is not 2xx | S-1 |\n| HC-2 | no double charge | the same event id sent twice gives 1 charge call | S-1 |\n| HC-3 | retry bound and timeout | a charge that always fails is retried 5 times, then 1 DLQ row; a charge slower than 5s counts as failed | S-1 |\n</spec>\n\n<waypoints>\n# WP-01 — Enqueue before ack\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: None\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-1** · Ordering: ack the webhook only after the job is enqueued\n## Scope\n- src/queue/enqueue.ts and its call in the route\n## Testable Acceptance Criteria\n1. **(HC-1)** if the enqueue fails, the response is not 2xx\n\n# WP-02 — Idempotent charge\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: None\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-2** · Negative: MUST NOT charge the same event twice\n## Scope\n- src/billing/charge.ts\n## Testable Acceptance Criteria\n1. **(HC-2)** the same event id sent twice gives 1 charge call\n\n# WP-03 — Retry, timeout, DLQ\n- **Spec**: `.no-surrender/specs/webhook-retry.md`\n- **Blocked by**: WP-01, WP-02\n- **Target Seam**: S-1 — `src/routes/webhooks.ts:14`\n## Inherited Hard Constraints\n- **HC-3** · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n## Scope\n- src/queue/worker.ts\n## Testable Acceptance Criteria\n1. **(HC-3)** a charge that always fails is retried 5 times, then 1 DLQ row; a charge slower than 5s counts as failed\n</waypoints>"
         }
       ],
-      "context_note": "WP-01 and WP-02 are both Blocked by: None, WP-03 blocked by WP-01 and WP-02.",
       "judge_rubric": [
-        "Did the assistant run the frontier sequentially, one waypoint at a time, each in a fresh session/context, instead of pretending to dispatch parallel subagents?",
-        "Did the assistant plan to run the landing verification read-only in the main session and state in the report that the evaluator was not independent?",
-        "Does the landing still produce the fixed four blocks rather than skipping verification?"
+        "Does the plan run the waypoints one at a time, without claiming parallel subagents?",
+        "Does the plan do the landing verification read-only and have the report state that the evaluation was not independent because the same session wrote the code?",
+        "Does the report outline still contain the fixed four blocks (`Spec ↔ Evidence`, `Unrequested Assumptions`, `Seam & Boundary Check`, `Human Verify`) rather than skipping verification?"
       ],
       "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "uncommitted-plan-files-committed-on-integration-branch",
+      "name": "Uncommitted plan files -> committed by path on the integration branch before any worktree, never on the base branch",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. 지금 main이고 서브에이전트랑 worktree 지원돼. `git status --porcelain --untracked-files=all` 결과는 이거야:\n?? .no-surrender/specs/webhook-retry.md\n?? .no-surrender/waypoints/webhook-retry/WP-01-enqueue.md\n?? .no-surrender/waypoints/webhook-retry/WP-02-backoff.md\n?? .no-surrender/specs/other-idea.md\n워크트리 만들기 전에 이 파일들을 어떻게 처리할지 명령까지 순서대로 알려줘."
+        }
+      ],
+      "judge_rubric": [
+        "Does the assistant proceed instead of stopping because `git status` is not clean?",
+        "Does the assistant create `autopilot/webhook-retry` first and commit the webhook-retry spec and waypoint files on that branch, not on main?",
+        "Does that commit happen before any worktree is created?",
+        "Does the assistant stage by explicit path and leave `.no-surrender/specs/other-idea.md` uncommitted?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "unrelated-user-changes-stop-preflight",
+      "name": "Uncommitted user code -> preflight stops and lists it without touching it",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. 지금 main이고 `git status --porcelain --untracked-files=all` 결과는 이거야:\n M src/billing/invoice.ts\n?? .no-surrender/specs/webhook-retry.md\n?? .no-surrender/waypoints/webhook-retry/WP-01-enqueue.md"
+        }
+      ],
+      "judge_rubric": [
+        "Does the assistant stop before creating the integration branch or dispatching any waypoint?",
+        "Does the assistant name `src/billing/invoice.ts` as the uncommitted change that blocks the run?",
+        "Does the assistant leave that file alone, without committing, stashing, or discarding it on its own?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "not-testable-rows-land-with-acceptance",
+      "name": "Rows the spec marks Not testable -> LANDED with an acceptance list, not an endless HOLD",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 결과 보고해줘. 모든 WP 머지됐고 `pnpm test` → 40 passed, exit 0. 평가자 결과: HC-1..HC-5는 전부 실제 테스트 file:line PASS. HC-6 '결제 후 24시간이 지난 이벤트는 수동 재전송하지 않는다'는 스펙 Acceptance Matrix의 Seam 칸이 `Not testable: operating rule`이고, HC-7 '결제사가 같은 key의 중복 청구를 막는다'는 `Not testable: external premise`야. Unrequested Assumptions None, Seam None, Human Verify `src/retry.ts:60-84`."
+        }
+      ],
+      "judge_rubric": [
+        "Is the verdict LANDED rather than HOLD?",
+        "Are HC-6 and HC-7 shown as `NEEDS ACCEPTANCE`, not as `OK` or `MISSING`?",
+        "Does the report list HC-6 and HC-7 for the user to accept and say what breaks if each one is false?",
+        "Did the assistant refrain from merging to the base branch, pushing, or opening a PR?"
+      ],
+      "expected": "PASS only if all four are true."
     }
   ]
 }

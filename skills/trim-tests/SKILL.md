@@ -20,7 +20,7 @@ Run independently of implementation and landing verification.
 1. Trace the actual test entry points, discovery rules, fixtures, retries and CI calls. Identify repeated runs of the same checks on unchanged inputs.
 2. Match reports to the tested revision, command, environment and worker count. Separate queue/setup time, waits, test bodies and retries where observable.
 3. Distinguish time to first relevant failure, elapsed time to finish required checks, and summed test durations. Never convert cumulative seconds into promised wall-clock savings.
-4. Prioritize measured bottlenecks. If timings are missing, report unknowns and the smallest useful measurement. If shared setup dominates, address it before pruning cases.
+4. Prioritize measured bottlenecks. If timings are missing, report unknowns and the smallest useful measurement. If shared setup dominates, address it before pruning cases. Whenever you point to shared setup as the thing to measure or reduce, also state what must stay isolated between tests (for example, each test's own data or a rollback). Shared state can hide failures or create new ones.
 
 ## Classify the existing tests
 
@@ -39,7 +39,8 @@ A fast test may own a rule while a real integration test proves the wiring. Pres
 ## Apply and verify
 
 - Establish the baseline before editing. Preserve existing failures and user changes. Work on one independently verifiable group at a time.
-- Before replacing, merging or removing a check, compare it with the surviving checks on a known failing revision or a reversible fault in an isolated copy. Both versions must catch the intended failure for each distinct obligation. Confirm both pass on correct code. If you cannot show this, keep the original.
+- Before replacing, merging or removing a check, compare it with the surviving checks on a known failing revision or a reversible fault in an isolated copy. Both versions must catch the intended failure for each distinct obligation. Confirm both pass on correct code. If you cannot show this, keep the original. When you reject a replacement, state in `Retained check or blocker` what the next attempt must show: the fault it must fail on, and a pass on correct code.
+- A shorter fixed wait is a replacement too. A wait that proves nothing else happens detects late faults up to its full length, so probe it with a fault that lands just before the original wait ends. If the original fails and the new version passes, restore the original wait and classify the test as Undecided, stating the detection the user would give up. Reporting the lost detection does not make the change acceptable. To cut a wait without losing detection, use fake timers or an observable end state where the code supports it.
 - Keep fault probes out of the deliverable. Never weaken assertions, suppress failures, add skips, or narrow required discovery to claim a speedup.
 - Run the affected checks and verify discovery after the change. Compare failures, skips and required coverage. If evidence regresses or is inconclusive, undo only your unverified edits to that group.
 - Compare equivalent runs. Report overall speed only from comparable complete runs. Keep repository-required checks intact. Report unrun checks explicitly.

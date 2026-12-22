@@ -41,6 +41,13 @@ Propose the test seam(s) before writing anything else. A seam is the public boun
 - Add a lower-level or new seam only if no existing seam can observe the constraint, and state the cost (couples tests to internals, more setup).
 - 1–3 seams at most. For each give an ID (`S-1`, ...), exact location (`path:line` or endpoint), the contract it exposes, and which requirements/constraints will be proven there.
 
+In the same message, list every constraint that no test in this repo can observe, so the user confirms it together with the seams:
+
+- **Operating rule** — people follow it, code does not enforce it ("do not resend after 24 hours").
+- **External premise** — an outside system guarantees it ("the provider rejects a duplicate key").
+
+Nothing else qualifies. A constraint that is slow, flaky, or awkward to test is still testable and needs a seam; one that can be checked by a command or by reading the code is not in this list either. The landing gate asks the user to accept the listed items instead of demanding a test, so a wrong entry here hides a missing test. If there are none, say so.
+
 Present them and wait for the user to confirm or change. Then write.
 
 ## Step 2 — Write the spec (fixed sections)
@@ -89,6 +96,7 @@ Save to `.no-surrender/specs/<slug>.md` (kebab-case slug from the title; create 
 | --- | --- | --- | --- |
 | HC-1 | <constraint ID and short label> | <what a test can observe> | S-1 |
 | R-1 | <requirement from Problem & Goal / decisions> | <observable outcome> | S-1 |
+| HC-3 | <constraint the user confirmed as not testable> | <what the user relies on instead> | Not testable: operating rule (or: external premise) |
 ```
 
 Rules for the sections:
@@ -96,7 +104,7 @@ Rules for the sections:
 - **`Hard Constraints (verbatim)`** — the text after the category label is character-for-character the line from the source block. No softening ("gracefully", "reasonable"), no merging two items, no reordering. Keep the `Ordering` / `Negative` / `Numeric / Bounds` grouping.
 - **`Test Seams`** — exactly the seams the user confirmed in Step 1; never add one quietly.
 - **`Implementation Decisions`** — settled decisions only; anything the `grill-back` session left unreasoned is marked *(assumed)*.
-- **`Acceptance Matrix`** — one row per `Hard Constraint` and per requirement; every row names a testable observable outcome and the seam where it will be proven. If an outcome cannot be observed at a confirmed seam, go back to Step 1 rather than writing a vague row.
+- **`Acceptance Matrix`** — one row per `Hard Constraint` and per requirement; every row names a testable observable outcome and the seam where it will be proven. The only rows without a seam are the ones the user confirmed in Step 1 as `Not testable: operating rule` or `Not testable: external premise`; write exactly that in the `Seam` column. If any other outcome cannot be observed at a confirmed seam, go back to Step 1 rather than writing a vague row.
 
 ### Optional: GitHub Issues
 
@@ -108,7 +116,7 @@ Before you save the file, verify these and state the result in one line in your 
 
 1. **Hard Constraints count** — the number of `HC-*` items equals the number in the source block; every text matches verbatim (0 dropped, 0 blurred, 0 reworded).
 2. **Matrix coverage** — every `HC-*` appears in at least one `Acceptance Matrix` row.
-3. **Seams** — only confirmed seams appear, and each seam is used by at least one matrix row.
+3. **Seams** — only confirmed seams appear, each seam is used by at least one matrix row, and every `Not testable` row was confirmed by the user in Step 1.
 4. **No invention** — every decision, scope exclusion, and requirement traces to the conversation, glossary, or ADR.
 
 If any check fails, fix the spec before saving. If the source block or conversation is not in this session, state that and check the spec against its own text instead — never guess what was agreed.
@@ -123,7 +131,7 @@ After saving, print only:
 Saved: `.no-surrender/specs/<slug>.md`
 Hard Constraints: N locked verbatim (Ordering x, Negative y, Numeric/Bounds z)
 Seams: S-1 `<location>` (; S-2 ...)
-Acceptance Matrix: M rows
+Acceptance Matrix: M rows (Not testable, confirmed by you: HC-n, ... or None)
 Loss check: 0 missing / 0 blurred / 0 invented
 Next: `/waypoints .no-surrender/specs/<slug>.md` (Codex: `$waypoints ...`)
 ```
