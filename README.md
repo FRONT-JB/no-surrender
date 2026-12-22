@@ -1,180 +1,56 @@
 # no-surrender
 
-Skills against **Cognitive Surrender** — keep engineering judgment in your own hands.
+**인지적 항복(Cognitive Surrender)을 막는 독립형 스킬 파이프라인.**
 
-Cognitive *offloading* hands the AI the *how* while you keep the *what*: you still judge the result and intervene when it is wrong. Cognitive *surrender* is when the AI's output quietly becomes your own, with no independent view to check it against. Addy Osmani's essay [Cognitive Surrender](https://addyosmani.com/blog/cognitive-surrender/) names the pattern and ties it to **comprehension debt**: every decision you accept without forming your own view is a small loan against your understanding of the system, and the interest compounds.
+AI에게 "어떻게"를 맡기더라도 판단은 사용자 손에 남도록, 설계 인터뷰부터 스펙·작업 분해·구현·증거 검증·학습 정리까지 외부 의존 없이 한 흐름으로 이어 간다. [Addy Osmani의 Cognitive Surrender](https://addyosmani.com/blog/cognitive-surrender/)가 말하는 **이해 부채** — 내 판단 없이 받아들인 결정이 쌓여 이해가 무너지는 문제 — 를 겨냥한다.
 
-This repo is a **complete, self-contained alternative to [`mattpocock/skills`](https://github.com/mattpocock/skills)**, built against cognitive surrender. The whole spec-driven pipeline runs on these skills alone — no external skill, issue tracker, or plugin is required. It keeps the strongest ideas (design trees, frontier rounds, seams-before-prose, tracer-bullet tickets) and rebuilds the weak points: recommended answers in the interview, constraints softened on the way into the spec, loss at the hand-off, and the agent grading its own work.
-
-## Pipeline
+## 파이프라인
 
 ```text
-grill-back  →  flight-plan  →  waypoints  →  autopilot  →  learn-ledger
- (design)        (spec)          (graph)    (build + landing gate)   (close)
+grill-back → flight-plan → waypoints → autopilot → learn-ledger
+ (설계)        (스펙)        (작업 그래프)  (구현 + 랜딩 검증)   (회고)
 
-verify-diff — standalone evidence gate; the same four blocks run inside autopilot's landing step
-no-surrender Output Style (Claude Code) — applies to every coding reply
+verify-diff — 독립 증거 게이트. 같은 4블록 검증이 autopilot 랜딩 단계에 내장돼 있다.
+output-styles/no-surrender.md — 모든 코딩 응답에 적용 (Claude Code)
 ```
 
-| Stage | Skill | What it guards | Invoke |
-| --- | --- | --- | --- |
-| Design | [`grill-back`](#grill-back) | Decisions stay the user's: pre-grill thesis, no recommended answers, anti-rubberstamp brake, explain-back, fixed `Hard Constraints` block | `/grill-back` · `$grill-back` |
-| Spec | [`flight-plan`](#flight-plan) | No re-interview; seams proposed and confirmed before prose; `Hard Constraints` locked verbatim; 10-second loss self-check | `/flight-plan` · `$flight-plan` |
-| Graph | [`waypoints`](#waypoints) | Dependency graph (`Blocked by`), `Target Seam`, verbatim `Inherited Hard Constraints`, testable ACs, coverage check | `/waypoints` · `$waypoints` |
-| Build + land | [`autopilot`](#autopilot) | Parallel fresh implementers on an integration branch, TDD at the seam, then the four-block landing verification by a fresh read-only evaluator | `/autopilot` · `$autopilot` |
-| Evidence gate | [`verify-diff`](#verify-diff) | Standalone: fresh read-only reviewer maps every requirement to `test file:line` + real run output | `/verify-diff` · `$verify-diff` |
-| Close | [`learn-ledger`](#learn-ledger) | Ship vs. Learn and cognitive debt, appended to `~/learn-ledger/YYYY-MM-DD.md` | `/learn-ledger` · `$learn-ledger` |
-| Every reply | [`no-surrender`](#output-styles-claude-code) *(Output Style)* | Trade-offs, root cause first, Verify target, mental model | `/output-style no-surrender` |
+- 스펙 경로: `.no-surrender/specs/<slug>.md`
+- 작업 경로: `.no-surrender/waypoints/<spec-slug>/WP-NN-<slug>.md`
+- GitHub Issues는 사용자가 명시적으로 요청할 때만 쓴다.
 
-### What replaced what
+## 스킬
 
-| mattpocock/skills | no-surrender | What changed |
+| 스킬 | 하는 일 | 호출 |
 | --- | --- | --- |
-| `grilling` / `grill-me` | `grill-back` | No `➡️` recommended answers, Phase 0 anchoring guard, anti-rubberstamp brake, fixed `Hard Constraints` block, built-in glossary/ADR |
-| `to-spec` (+ `grill-with-docs`) | `flight-plan` | One local file, no tracker needed; test seams confirmed before prose; `Hard Constraints (verbatim)` is a first-class section; 10-second loss check |
-| `to-tickets` | `waypoints` | `Blocked by` dependency graph; every ticket names its `Target Seam` and copies `Inherited Hard Constraints` verbatim; coverage report proves no constraint is orphaned |
-| `implement-spec` (+ its `code-review`) | `autopilot` | Ready-frontier parallel implementers in fresh worktrees; TDD first at the seam; ends with a fresh read-only evaluator running the four-block landing verification (`Skip style`) |
-| `spec-guard` (stopgap) | *(removed)* | Loss is prevented at the source by `flight-plan` and `waypoints`, so there is no separate gate to run |
-| `verify-diff` | `verify-diff` | Same gate, now also embedded verbatim as `autopilot`'s landing step; `learn-ledger` consumes its `Human Verify` / `MISSING` rows |
+| `grill-back` | 설계 인터뷰. 추천 답변 없이 갈등과 트레이드오프만 묻고, 이유 없는 연속 동의("ㅇㅇ")를 멈추고, 사용자 말로 다시 설명하게 한다. 마지막에 `Hard Constraints` 블록을 확정한다. | `/grill-back` · `$grill-back` |
+| `flight-plan` | 합의된 내용을 스펙으로 고정한다. 재인터뷰 없이 테스트 심(seam)만 먼저 확인하고, `Hard Constraints`를 원문 그대로 고정해 6개 고정 섹션으로 쓴다. | `/flight-plan` · `$flight-plan` |
+| `waypoints` | 스펙을 `Blocked by` 의존 그래프의 작업 단위(WP)로 쪼갠다. 각 WP에 `Target Seam`, 원문 `Inherited Hard Constraints`, 검증 가능한 수락 조건을 넣고 커버리지를 점검한다. | `/waypoints` · `$waypoints` |
+| `autopilot` | 통합 브랜치에서 준비된 작업을 새 병렬 서브에이전트로 구현(TDD)하고 병합한 뒤, `verify-diff` 4블록 랜딩 검증을 돌린다. 결과를 `LANDED` 또는 `HOLD`로 보고한다. | `/autopilot` · `$autopilot` |
+| `verify-diff` | 독립 증거 게이트. 코드를 쓰지 않은 새 읽기 전용 리뷰어가 요구사항마다 `test file:line`과 실제 실행 출력을 대응시킨다. 스타일은 보지 않는다. | `/verify-diff` · `$verify-diff` |
+| `learn-ledger` | 세션 회고. Ship/Learn, 내가 정한 것, 깊게 검토하지 않고 수용한 것, 1줄 캘리브레이션을 `~/learn-ledger/YYYY-MM-DD.md`에 기록한다. | `/learn-ledger` · `$learn-ledger` |
+| `output-styles/no-surrender.md` (Output Style) | 매 응답에 트레이드오프 공개, 근본 원인 우선, Verify 대상, 멘탈 모델을 넣는다. | `/output-style no-surrender` |
 
-### State it writes
+`autopilot`은 사용자가 요청하기 전에는 PR·push·base 브랜치 병합을 하지 않는다.
 
-```text
-.no-surrender/
-  specs/<slug>.md                          ← flight-plan
-  waypoints/<spec-slug>/WP-01-<slug>.md   ← waypoints (WP-NN, dependency order)
-```
+## 설치
 
-GitHub Issues can be used instead of local files only when the user explicitly asks for the tracker.
-
-## Skills
-
-### `grill-back`
-
-A design interview that refuses to answer for you.
-
-`grill-back` keeps the good bones of Matt Pocock's [`grilling`](https://github.com/mattpocock/skills) — a design tree, frontier rounds, and a strict split between facts (the agent looks them up) and decisions (the user makes them) — and rebuilds the parts that make nodding along easy:
-
-1. **Pre-grill thesis** — before any question, the user writes three lines: the invariant, the riskiest failure point, and the current direction. The anchor comes from the user first, so the agent's questions cannot set it.
-2. **No-surrender frontier rounds** — each question gives only the conflict and trade-off. No `➡️` recommended answer, no wording that lets a "yes" accept an option. The user answers in their own sentence.
-3. **Anti-rubberstamp brake** — two or more reasonless short assents in a row ("ok", "좋아", "ㅇㅇ", "whatever") or a side picked without a reason pauses the interview: the agent presents the worst case where that choice breaks (or the strength of the rejected alternative) and asks for confirmation.
-4. **Explain-back & commit** — when the frontier is empty, the agent tables the decisions and rejected alternatives, then prints the fixed **`Hard Constraints (Non-negotiables)`** block — `Ordering`, `Negative` (`MUST NOT`), `Numeric / Bounds` — taken only from what the session settled (or `None`), and asks the user to put the riskiest assumption or the core flow in their own words.
-5. **Document & commit** — in a code repository, agreed project terms go into `GLOSSARY.md` and hard-to-reverse, surprising, real-trade-off decisions go into `docs/adr/`. Uses `domain-modeling` if it is installed; works standalone without it. Non-code sessions write nothing.
-
-The `Hard Constraints` block is the hand-off anchor: `flight-plan` locks those exact lines verbatim into the spec, `waypoints` carries them verbatim into the waypoints that own them, and `autopilot`'s landing verification proves each one. At session close, `grill-back` points to `/flight-plan` as the next step.
-
-#### `grill-back` vs `grilling` / `grill-me`
-
-| | `grilling` / `grill-me` (mattpocock/skills) | `grill-back` |
-| --- | --- | --- |
-| Process | Design tree, frontier rounds | Same |
-| Facts vs decisions | Agent looks up facts; user decides | Same |
-| Recommended answer | `➡️` recommended answer on every question | **None** — conflict and trade-off only |
-| Question wording | Written so "yes" accepts the recommendation | Never yes-acceptable; user answers in a sentence |
-| Anchoring guard | — | Phase 0 pre-grill thesis written by the user |
-| Rubber-stamping | Warned about in the docs, not enforced | Phase 2 brake: worst case or strength of the rejected alternative |
-| Session close | Wait for the user's confirmation | Decision table + `Hard Constraints (Non-negotiables)` block + explain-back in the user's own words |
-| Docs at the end | Separate `grill-with-docs` → `domain-modeling` | Built in: `GLOSSARY.md` + `docs/adr/`, standalone fallback |
-
-### `flight-plan`
-
-The self-contained replacement for `to-spec`: turns an agreed `grill-back` session (or the current design discussion) plus the repo's `GLOSSARY.md` and `docs/adr/` into a spec at `.no-surrender/specs/<slug>.md` — **no issue tracker required**.
-
-Why it exists: `to-spec`-style hand-offs had two holes — the interview could restart, and the precise answers (ordering, negative requirements, numeric bounds) got softened into weaker prose on the way from the conversation into the document. `flight-plan` fixes both:
-
-- **No new interview** — settled decisions stay settled.
-- **Seams before prose** — before writing anything, it proposes the test seam(s), highest-level existing seam first (e.g. an HTTP route over an internal class), and waits for the user's confirmation.
-- **`Hard Constraints (verbatim)`** — a first-class section that copies the `grill-back` block character-for-character with stable `HC-*` IDs; nothing is merged or reworded.
-- **Fixed sections** — `Problem & Goal`, `Hard Constraints (verbatim)`, `Test Seams`, `Implementation Decisions`, `Out of Scope`, `Acceptance Matrix`.
-- **10-second loss check** — before saving: HC count matches the source, every HC has an Acceptance Matrix row, only confirmed seams are used, nothing is invented. The result is reported on one line.
-- **Local by default** — writes the file; creates a GitHub Issue only if the user explicitly asks.
-
-### `waypoints`
-
-The self-contained replacement for `to-tickets`: turns a `flight-plan` spec into a **dependency-ordered task graph** of verifiable waypoints saved at `.no-surrender/waypoints/<spec-slug>/WP-NN-<slug>.md`.
-
-Each waypoint carries four anchors:
-
-| Field | Purpose |
-| --- | --- |
-| `Blocked by` | Explicit edge in the task graph (`None` for a root) — independent waypoints can run in parallel |
-| `Target Seam` | The confirmed seam from the spec where this waypoint's tests attach — no internals, no bypass |
-| `Inherited Hard Constraints` | The spec's constraint lines copied **verbatim** (with `HC-*` IDs) that this waypoint is responsible for |
-| `Testable Acceptance Criteria` | Exact, observable conditions (numbers, errors, order) — vague prose like "handle failures gracefully" is a defect |
-
-After decomposition it prints the graph and a **coverage check**: every spec `Hard Constraints` item mapped to at least one waypoint, every seam used, every Acceptance Matrix row covered, graph acyclic. An unmapped constraint is reported as `MISSING` and blocks the hand-off to `autopilot`.
-
-### `autopilot`
-
-The self-contained replacement for `implement-spec`: flies the `waypoints` graph to a verified landing without a human round-trip between waypoints.
-
-1. **Preflight** — validates the graph and creates the integration branch `autopilot/<spec-slug>` from the recorded base commit (never works on the base branch).
-2. **Ready-frontier build loop** — waypoints whose `Blocked by` are all merged are dispatched together to **fresh implementation subagents**, each on its own branch/worktree where the environment supports it (Claude Code subagent/worktree isolation, Codex subagents, or plain `git worktree add`). No subagent facility → sequential runs in fresh contexts, stated in the report. Every implementer writes the failing test first at its `Target Seam`, honors `Inherited Hard Constraints` verbatim, stays inside `Scope`, and returns changed files + the exact test command + key output lines. Finished waypoints merge into the integration branch, then their seam tests rerun before the frontier advances.
-3. **Landing verification** — only when every waypoint is merged. `autopilot` runs `verify-diff`'s exact contract: gather the real test command and output on `<base>...HEAD`, then a **fresh read-only evaluator subagent** that wrote none of the code returns the fixed four blocks:
-   1. **Spec ↔ Evidence** — every `Hard Constraint` first, then other requirements → `test file:line` + run result; no test, mock-only coverage, or prose-only claim → `MISSING`; manual command proof → `MANUAL`
-   2. **Unrequested Assumptions** — defaults, fallbacks, bypasses, or modules the spec never asked for
-   3. **Seam & Boundary Check** — deviation from the confirmed seams or module/state ownership
-   4. **Human Verify (1–2 targets)** — the riskiest `file:line` spots; these and `MISSING` rows become `Accepted without deep review` candidates in `learn-ledger`
-   
-   `Skip style` throughout; the evaluator edits nothing.
-4. **Gate** — any `MISSING` row or critical spec violation → `HOLD` (report the four blocks, name the responsible waypoint, leave the integration branch intact). All blocks clean → `LANDED` on the integration branch. No PR, push, or merge to base without the user asking.
-
-Grounded in Claude Code's official [best practices](https://code.claude.com/docs/en/best-practices) (a fresh read-only reviewer that didn't write the code, against the spec, "report gaps that affect correctness and skip style", and ask for the command and its output as evidence) and Anthropic's **generator / evaluator separation** from the harness design article.
-
-### `verify-diff`
-
-A post-implementation evidence gate — the same four-block landing verification `autopilot` embeds, runnable standalone right before merging an integration branch or PR.
-
-It does not write code, does not repeat a general code review, and does not judge style (`Skip style`). Instead:
-
-1. **Fix the target and gather real evidence** — the integration branch diff (`<base>...HEAD` or the PR diff), the spec/waypoints, and the **actual test command plus its key output lines**. "All tests pass" as a sentence is never accepted as evidence.
-2. **A fresh, read-only reviewer** that did not write the code — a subagent limited to `Read, Grep, Glob` in Claude Code, or a new read-only subagent in Codex — compares the diff, the test files, and the spec. (If the environment has no subagents, the same pass runs read-only in the main session and says so.)
-3. **Fixed four-block output** (`Spec ↔ Evidence`, `Unrequested Assumptions`, `Seam & Boundary Check`, `Human Verify (1–2 targets)`), identical to `autopilot`'s Phase 2 table.
-
-Grounded in Claude Code's official [best practices](https://code.claude.com/docs/en/best-practices) and Anthropic's **generator / evaluator separation** from the harness design article.
-
-### `learn-ledger`
-
-An end-of-session learning and cognitive-debt check based on Addy Osmani's **Ship vs. Learn** principle ("Two metrics, not one").
-
-- Prints a uniform report (`Ship`, `Learn`, `Decided by you`, `Accepted without deep review`, and a 1-line `Calibration Check`) without fabricating fake lessons on pure-delegation days.
-- If a `verify-diff` report or an `autopilot` landing report (`LANDED` / `HOLD` with the four blocks) is in the conversation, its `Human Verify` targets and `MISSING` rows are picked up as candidates for `Accepted without deep review`.
-- Waits for your 1-line calibration answer, then saves a daily Markdown log to `$LEARN_LEDGER_DIR/YYYY-MM-DD.md` (default `~/learn-ledger/YYYY-MM-DD.md`), keeping personal reflections out of project repositories.
-- Optionally connects to [`archify`](https://github.com/tt-a1i/archify) on request when one of three explicit triggers fires (mismatch, explicit gap, or multi-layer complexity on request) — never automatically.
-
-## Output Styles (Claude Code)
-
-### `no-surrender`
-
-A custom Claude Code output style (`output-styles/no-surrender.md`, with `keep-coding-instructions: true`) that keeps the default coding workflow intact while embedding Addy Osmani's anti-surrender habits into everyday responses:
-
-- **Trade-off visibility**: surfaces the rejected alternative and failure condition on design choices.
-- **Root cause before patch**: explains why a bug happened (and compares against the user's hypothesis) before jumping to the fix.
-- **Verify target over rubber-stamping**: highlights one concrete assumption or edge case to check by eye after edits.
-- **Mental model first**: briefly explains unfamiliar libraries or abstractions before dumping code.
-- **Never silently absorb ambiguity**: surfaces an unresolved constraint (concurrency, ordering, error recovery, ownership) instead of quietly picking a default.
-
-> **Note**: Output styles are a Claude Code feature (OpenAI Codex does not have an Output Styles directory). Output styles apply to the main conversation only, not to subagents, so the style adds no overhead to an `autopilot` run.
-
-## Install
-
-With the `skills` CLI (installs into Claude Code, Codex, and other supported agents):
+**Skills CLI** (Claude Code, Codex 등 지원 에이전트에 설치):
 
 ```bash
 npx skills add FRONT-JB/no-surrender
 ```
 
-Or copy manually into your agent's skills directory (Claude Code reads `.claude/skills/`, Codex reads `.agents/skills/`):
+**직접 복사** — Claude Code는 `.claude/skills/`, Codex는 `.agents/skills/` (개인 설치는 각각 `~/.claude/skills`, `~/.agents/skills`):
 
 ```bash
-# Claude Code (project) — use ~/.claude/skills for personal
+# Claude Code
 for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger; do
   mkdir -p ".claude/skills/$s"
   curl -fsSL "https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/$s/SKILL.md" \
     -o ".claude/skills/$s/SKILL.md"
 done
 
-# OpenAI Codex (project) — use ~/.agents/skills for personal
+# OpenAI Codex
 for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger; do
   mkdir -p ".agents/skills/$s/agents"
   curl -fsSL "https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/$s/SKILL.md" \
@@ -184,119 +60,83 @@ for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger; do
 done
 ```
 
-If you use both Claude Code and Codex in the same repository, keep the skill in one directory and symlink the other (both agents follow symlinked skill folders).
+두 에이전트를 같은 레포에서 쓴다면 한쪽에만 설치하고 다른 쪽은 심볼릭 링크로 연결한다.
 
-Explicit invocation only in both agents:
-- **Claude Code**: enforced via `disable-model-invocation: true` in each `SKILL.md` — invoke with `/grill-back`, `/flight-plan`, `/waypoints`, `/autopilot`, `/verify-diff`, `/learn-ledger`.
-- **OpenAI Codex**: enforced via `policy.allow_implicit_invocation: false` in each `agents/openai.yaml` — invoke with `$grill-back`, `$flight-plan`, `$waypoints`, `$autopilot`, `$verify-diff`, `$learn-ledger` (or via `/skills`).
+스킬 6종은 두 에이전트 모두 **명시적 호출 전용**이다(Claude Code: `disable-model-invocation: true`, Codex: `policy.allow_implicit_invocation: false`). `/스킬명` 또는 `$스킬명`으로 부른다.
 
-### Output Style (Claude Code)
+**Output Style (Claude Code 전용)** — Codex에는 Output Styles 기능이 없다:
 
 ```bash
-# Project-level (or ~/.claude/output-styles for personal)
-mkdir -p .claude/output-styles
+mkdir -p .claude/output-styles   # 개인 설치는 ~/.claude/output-styles
 curl -fsSL https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/output-styles/no-surrender.md \
   -o .claude/output-styles/no-surrender.md
 ```
 
-Then switch inside Claude Code (restart Claude Code if you added the file mid-session):
+Claude Code 안에서 `/output-style no-surrender`로 전환한다.
 
-```text
-/output-style no-surrender
-```
-
-## Usage
+## 사용 예
 
 ```text
 # Claude Code
-/grill-back I want a webhook retry queue for the billing service.
-/flight-plan          →  /waypoints  →  /autopilot  →  /learn-ledger
+/grill-back 빌링 서비스에 webhook 재시도 큐를 넣고 싶어.
+/flight-plan  →  /waypoints  →  /autopilot  →  /learn-ledger
 
 # OpenAI Codex
-$grill-back I want a webhook retry queue for the billing service.
-$flight-plan          →  $waypoints  →  $autopilot  →  $learn-ledger
+$grill-back 빌링 서비스에 webhook 재시도 큐를 넣고 싶어.
+$flight-plan  →  $waypoints  →  $autopilot  →  $learn-ledger
 ```
 
-`grill-back` opens with Phase 0:
+각 단계는 다음 단계를 안내한다. `autopilot`을 거치지 않은 브랜치·PR은 `/verify-diff`를 단독으로 돌린다. `learn-ledger`는 `verify-diff`/`autopilot` 보고서의 `Human Verify`와 `MISSING` 행을 이어받는다.
 
-> Before I ask anything, give me three lines:
-> 1. What must never break? (invariant)
-> 2. Where is it most likely to fail? (riskiest failure point)
-> 3. Which direction are you leaning right now? (one line)
+## 스크립트
 
-If the invocation message already states all three, the agent skips straight to the first round.
-
-A round gives conflict and trade-off only — no recommendation:
-
-```text
-❓ **Q1 - Retry durability**: Retries can live in Postgres with the invoice row, or in a separate queue service. Postgres gives one transaction but ties retry load to the primary; a separate queue absorbs load but adds a second failure domain.
-
-❓ **Q2 - Duplicate delivery**: The billing endpoint may receive the same event twice. Idempotency keys on the receiver make duplicates harmless but require a shared store; at-least-once without keys keeps the receiver simple but pushes reconciliation onto support.
-```
-
-The user answers by number or in a sentence. The agent recomputes the frontier, asks the next round, and repeats until the tree is exhausted — then the decision table, the `Hard Constraints (Non-negotiables)` block, the explain-back, and the document step close the session.
-
-Then the spec pipeline takes over:
-
-```text
-/flight-plan                                             # spec at .no-surrender/specs/<slug>.md
-/waypoints .no-surrender/specs/<slug>.md                 # graph at .no-surrender/waypoints/<slug>/
-/autopilot .no-surrender/waypoints/<slug>/               # parallel build + four-block landing gate
-/learn-ledger                                            # close the loop (Human Verify / MISSING candidates)
-```
-
-`/verify-diff` is optional standalone (for a branch/PR that did not come from `autopilot`). `grill-back` ends by pointing at `/flight-plan`, `flight-plan` at `/waypoints`, and `waypoints` at `/autopilot`.
-
-## Evals
-
-Behavioral test cases and binary LLM-as-a-Judge rubrics live under `evals/` — one file per skill plus the output style:
-
-| File | Covers |
-| --- | --- |
-| `evals/grill-back.json` | Phase 0 anchoring guard, skip-when-provided, no recommendation / no yes-wording, anti-rubberstamp brake, explain-back gate |
-| `evals/flight-plan.json` | Seams-before-prose with no new interview, six fixed sections with verbatim Hard Constraints at the local path, 10-second loss check + matrix coverage, missing-source honesty and tracker-only-if-asked |
-| `evals/waypoints.json` | Required waypoint fields and local path, coverage table and graph report, refusal of vague ACs with verbatim HC inheritance, `Blocked by` only for real dependencies and no scope creep |
-| `evals/autopilot.json` | Integration branch + parallel fresh implementers with TDD at the seam, four-block landing gate with fresh read-only evaluator and HOLD on MISSING, clean LANDED report without unrequested PR, sequential fallback when no subagents |
-| `evals/verify-diff.json` | Fresh read-only reviewer + real command output evidence, four-block output with `MISSING` / assumptions / seams / `Human Verify`, skip style and no edits |
-| `evals/learn-ledger.json` | Exact template + honest "None — delegation only", personal path outside the repo |
-| `evals/output-style.json` | Root cause before patch, trade-off exposure, Why + Verify after edits |
-
-The runner is a single dependency-free Node.js script — see [Scripts](#scripts).
-
-## Scripts
-
-Two dependency-free helpers (Node.js 18+, standard library only) live under `scripts/`.
+Node.js 18+ 표준 라이브러리만 쓴다.
 
 ### `scripts/run-eval.mjs`
 
-Assembles each `evals/*.json` case with the target skill (or `output-styles/no-surrender.md`) as the system prompt, generates the assistant reply, and scores it with an LLM-as-a-Judge against the case's binary `judge_rubric`. Supports `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`.
+`evals/*.json`의 각 케이스에 대상 스킬(또는 `output-styles/no-surrender.md`)을 시스템 프롬프트로 넣어 응답을 만들고, 케이스의 `judge_rubric`으로 LLM-as-a-Judge 채점을 한다. `ANTHROPIC_API_KEY` 또는 `OPENAI_API_KEY`가 필요하다.
 
 ```bash
-node scripts/run-eval.mjs --dry-run                     # validate assembly, no API calls
-node scripts/run-eval.mjs --skill grill-back            # run every case for one skill
+node scripts/run-eval.mjs --dry-run                     # 조립·검증만, API 호출 없음
+node scripts/run-eval.mjs --skill grill-back            # 한 스킬의 모든 케이스
 node scripts/run-eval.mjs --skill autopilot --case clean-landed-report-no-unrequested-pr
-ANTHROPIC_API_KEY=... node scripts/run-eval.mjs         # or OPENAI_API_KEY=...
+ANTHROPIC_API_KEY=... node scripts/run-eval.mjs         # 또는 OPENAI_API_KEY=...
 ```
 
-Options: `--skill <name>` (eval file / skill / output-style name), `--case <id>`, `--dry-run`, `--provider anthropic|openai`, `--model <id>`, `--verbose`, `--help`. Exit code is non-zero when any case is `FAIL`/`ERROR`.
+옵션: `--skill <name>`, `--case <id>`, `--dry-run`, `--provider anthropic|openai`, `--model <id>`, `--verbose`, `--help`. `FAIL`/`ERROR`가 있으면 종료 코드가 0이 아니다.
 
 ### `scripts/ledger-stats.mjs`
 
-Summarizes the Markdown files in `$LEARN_LEDGER_DIR` (default `~/learn-ledger/`) for the last N days (default 7): total sessions, Ship count, `Learn` non-None vs `None — delegation only`, the trailing and longest consecutive `Learn: None` streak (warning check), and the most frequent `Accepted without deep review` areas.
+`$LEARN_LEDGER_DIR`(기본 `~/learn-ledger/`)의 마크다운 기록을 최근 N일(기본 7일) 요약한다.
 
 ```bash
-node scripts/ledger-stats.mjs                 # last 7 days
+node scripts/ledger-stats.mjs              # 최근 7일
 node scripts/ledger-stats.mjs --days 30
 LEARN_LEDGER_DIR=/tmp/ledger node scripts/ledger-stats.mjs --days 7
-node scripts/ledger-stats.mjs --json          # machine-readable summary
+node scripts/ledger-stats.mjs --json       # JSON 요약
 ```
 
-Options: `--days N`, `--dir <path>`, `--today YYYY-MM-DD` (testing), `--json`, `--help`.
+옵션: `--days N`, `--dir <path>`, `--today YYYY-MM-DD`, `--json`, `--help`.
 
-## Credits
+보고 항목: 전체 세션 수, Ship 수, `Learn` 작성 vs `None — delegation only`, 연속 `Learn: None` 스트릭(현재·최장), `Accepted without deep review` 상위 항목.
 
-- [Addy Osmani — Cognitive Surrender](https://addyosmani.com/blog/cognitive-surrender/) (May 2026), drawing on Steven Shaw & Gideon Nave, *Thinking - Fast, Slow, and Artificial: How AI is Reshaping Human Reasoning and the Rise of Cognitive Surrender* (Wharton School, UPenn).
-- [Addy Osmani — Don't Outsource the Learning](https://addyosmani.com/blog/dont-outsource-learning/) (May 2026).
-- [Matt Pocock — `grilling` / `grill-me` / `grill-with-docs` / `to-spec` / `to-tickets` / `implement-spec`](https://github.com/mattpocock/skills) for the design-tree, frontier-round structure, the facts/decisions split, the seams-before-prose principle, and the known constraints-loss hand-off (issue #341). This repo reimplements that pipeline independently; none of those skills is required.
-- [Anthropic — Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps) (March 2026) for the sprint contract and the generator / evaluator separation.
-- [Claude Code — Best practices](https://code.claude.com/docs/en/best-practices) for the fresh read-only subagent review against the spec, `skip style`, and requiring the command + output as evidence.
+## Eval 현황
+
+`evals/`에 스킬별 파일 6개, output style 1개 — **총 25개 케이스**.
+
+| 파일 | 케이스 | 다루는 것 |
+| --- | --- | --- |
+| `evals/grill-back.json` | 5 | Phase 0 앵커링 가드, 추천 답변·yes 유도 문구 금지, 라버스탬프 브레이크, explain-back 게이트 |
+| `evals/flight-plan.json` | 4 | seam 우선 확인, 6개 고정 섹션·원문 Hard Constraints, 10초 loss check, 없는 근거에 정직 |
+| `evals/waypoints.json` | 4 | WP 필수 필드, 커버리지 리포트, 모호한 수락 조건 거부, `Blocked by` 그래프 |
+| `evals/autopilot.json` | 4 | 통합 브랜치·병렬 TDD 구현, 4블록 랜딩 검증·HOLD, 요청 없는 PR 없음, 서브에이전트 없는 환경의 순차 폴백 |
+| `evals/verify-diff.json` | 3 | 새 읽기 전용 리뷰어·실제 실행 출력, 4블록 출력·`MISSING`·`Human Verify`, 스타일 스킵 |
+| `evals/learn-ledger.json` | 2 | 고정 템플릿·정직한 `None — delegation only`, 레포 밖 개인 경로 기록 |
+| `evals/output-style.json` | 3 | 근본 원인 우선, 트레이드오프 노출, 수정 후 Why·Verify |
+| **합계** | **25** | |
+
+## 참고
+
+- [Addy Osmani — Cognitive Surrender](https://addyosmani.com/blog/cognitive-surrender/) · [Don't Outsource the Learning](https://addyosmani.com/blog/dont-outsource-learning/)
+- [mattpocock/skills](https://github.com/mattpocock/skills) — design tree, frontier rounds, seams-before-prose, 티켓 분해 아이디어의 출처. 이 레포는 독립 재구현이며 해당 스킬은 필요 없다.
+- [Anthropic — Harness design for long-running apps](https://www.anthropic.com/engineering/harness-design-long-running-apps) · [Claude Code — Best practices](https://code.claude.com/docs/en/best-practices) — generator/evaluator 분리, 새 읽기 전용 리뷰, `skip style`, 명령과 출력을 증거로 요구
