@@ -29,8 +29,13 @@ State: integration branch `autopilot/<spec-slug>`, one branch per waypoint, neve
 
 1. Locate the waypoint directory `.no-surrender/waypoints/<spec-slug>/` (or the path the user gave) and the spec `.no-surrender/specs/<spec-slug>.md`. If none is given and exactly one waypoint directory exists, use it; otherwise ask which one.
 2. Read every waypoint and validate: required fields present (`Blocked by`, `Target Seam`, `Inherited Hard Constraints`, `Testable Acceptance Criteria`), graph acyclic, every blocker references an existing WP, and every spec `Hard Constraints` item is inherited somewhere. If the graph is invalid, stop and report — do not start.
-3. Record `git rev-parse HEAD` as `<base>` and check that `git status` is clean. Create the integration branch: `git switch -c autopilot/<spec-slug> <base>`.
-4. Note the repo's test command (or the one named in the spec/waypoints).
+3. Record `git rev-parse HEAD` as `<base>`, then sort every path in `git status --porcelain --untracked-files=all`. The earlier steps save their files without committing them, so uncommitted plan files are expected:
+   - **Plan files** — the spec, this waypoint directory, and the `GLOSSARY.md` / `docs/adr/` files named in the spec's `Repo context`. Carry them into step 4.
+   - **Other files under `.no-surrender/`** — plans for other specs. Leave them uncommitted.
+   - **Anything else** — the user's own work. Stop and list the paths; do not commit, stash, or discard them.
+4. Create the integration branch: `git switch -c autopilot/<spec-slug> <base>`. Commit the uncommitted plan files there, before any worktree exists, because a new worktree contains only committed files. Stage them by explicit path, never `git add -A`: `git add -- <plan files>`, then `git commit -m "docs: add <spec-slug> plan"`. Skip the commit if they are already committed.
+   - If `git check-ignore` matches the plan files, the user keeps them out of git. Do not force-add them; copy the spec and the waypoint file to the same paths in each worktree.
+5. Note the repo's test command (or the one named in the spec/waypoints).
 
 ## Phase 1 — Build the ready frontier
 
@@ -38,7 +43,7 @@ Loop until every waypoint is merged:
 
 1. **Frontier** = waypoints whose `Blocked by` are all `MERGED`.
 2. **Dispatch the whole frontier at once.**
-   - Where the environment supports subagents and worktrees (Claude Code subagents/worktree isolation, Codex subagents, or plain `git worktree add` plus a fresh agent session), give each ready WP its own branch `autopilot/<spec-slug>/WP-NN-<slug>` and worktree from the current integration branch, and run them concurrently.
+   - Where the environment supports subagents and worktrees (Claude Code subagents/worktree isolation, Codex subagents, or plain `git worktree add` plus a fresh agent session), give each ready WP its own branch `autopilot/<spec-slug>--WP-NN-<slug>` (`--`, not `/`: git cannot create a branch nested under the existing `autopilot/<spec-slug>`) and worktree from the current integration branch, and run them concurrently.
    - Where it supports subagents but not worktrees, run ready WPs concurrently only if their scopes do not touch the same files; otherwise run them one at a time.
    - Where it has no subagent facility, run the frontier sequentially, each in a fresh session/context, and say so in the final report.
 3. **Implementer brief** (fresh — hand it only this):
@@ -69,7 +74,7 @@ Runs only after every waypoint is `MERGED`. This is the same contract as the `ve
    - run the full test command; record the exact command and key output lines (pass/fail counts, failing test names, exit code). Never accept "all tests pass" as a sentence.
 2. **Spawn a fresh read-only evaluator** that did not write any of the code:
    - Claude Code: a subagent limited to `Read, Grep, Glob`; Codex: a new read-only subagent.
-   - Hand it only the diff range, the spec, the waypoints, and the raw test output — not the implementers' summaries.
+   - Hand it only the diff range, the spec, the waypoints, and the raw test output — not the implementers' summaries. If Phase 0 made a plan commit, name it: it holds reference documents, not implementation.
    - No subagent facility: do the pass read-only in the main session and state that it was not independent; if the main session also wrote code, say so.
    - Brief:
 
@@ -77,10 +82,12 @@ Runs only after every waypoint is `MERGED`. This is the same contract as the `ve
 You did not write this code. Read diff <base>...HEAD, the spec, the waypoints, and the test files.
 Map every Hard Constraint (first) and every other requirement to the test that proves it (file:line) and the raw run output.
 - No test, mock-only coverage, or prose-only claim → MISSING. Manual command proof is allowed → mark MANUAL.
+- Row the spec's Acceptance Matrix marks "Not testable" → NEEDS ACCEPTANCE, with what the user relies on. Only the spec can grant this: a row without the mark stays MISSING, however hard it is to test.
 - Flag defaults, fallbacks, bypasses, or modules the spec did not ask for (Unrequested Assumptions).
 - Flag deviation from the agreed seams or module/state ownership changes (Seam & Boundary Check).
 - Pick 1–2 file:line Human Verify targets — the riskiest assumption or the thinnest evidence.
 - Skip style, naming, formatting, refactors. Do not edit files.
+Use only these states: OK, MISSING, MANUAL, NEEDS ACCEPTANCE.
 Return exactly the four blocks: 1. Spec ↔ Evidence, 2. Unrequested Assumptions, 3. Seam & Boundary Check, 4. Human Verify (1–2 targets).
 ```
 
@@ -88,17 +95,17 @@ Return exactly the four blocks: 1. Spec ↔ Evidence, 2. Unrequested Assumptions
 
 | Block | Content |
 | --- | --- |
-| **1. Spec ↔ Evidence** | Every `Hard Constraint` first, then every other requirement → `test file:line` + run result. `OK` only with a real test/command; mock-only or prose-only → `MISSING`; manual proof → `MANUAL`. |
+| **1. Spec ↔ Evidence** | Every `Hard Constraint` first, then every other requirement → `test file:line` + run result. `OK` only with a real test/command; mock-only or prose-only → `MISSING`; manual proof → `MANUAL`; marked `Not testable` in the spec → `NEEDS ACCEPTANCE`. |
 | **2. Unrequested Assumptions** | Defaults, fallbacks, bypasses, or modules the spec never asked for (`None` if clean). |
 | **3. Seam & Boundary Check** | Deviation from confirmed seams or ownership outside the spec (`None` if clean). |
-| **4. Human Verify (1–2 targets)** | 1–2 `file:line` spots to check by eye; these and every `MISSING` row are candidates for `Accepted without deep review` in `learn-ledger`. |
+| **4. Human Verify (1–2 targets)** | 1–2 `file:line` spots to check by eye; these and every `MISSING` or `NEEDS ACCEPTANCE` row are candidates for `Accepted without deep review` in `learn-ledger`. |
 
 `Skip style` throughout: no style findings, and the evaluator edits nothing.
 
 ## Phase 3 — Gate and report
 
-- **Any `MISSING` row or critical spec violation → `HOLD`.** Report the four blocks, name the responsible waypoint(s), leave the integration branch intact (do not merge to base), and state exactly what must change. Never soften a `MISSING` into a note.
-- **All blocks clean → `LANDED`** (on the integration branch).
+- **Any `MISSING` row or critical spec violation → `HOLD`.** Report the four blocks, name the responsible waypoint(s), leave the integration branch intact (do not merge to base), and state exactly what must change. Never soften a `MISSING` into a note, and never turn it into `NEEDS ACCEPTANCE` because a test is hard to write. If a `MISSING` row turns out to be an operating rule or external premise that the spec did not mark, the fix is for the user to confirm the mark in the spec; do not add it yourself.
+- **No `MISSING` row and no critical violation → `LANDED`** (on the integration branch). `NEEDS ACCEPTANCE` rows do not block landing, because no code change can clear them. List each one under `Needs your acceptance` with what breaks if it is false; the user accepts them by deciding to merge.
 - **Only if the user asked to open a PR**: push the integration branch, open it (`gh pr create ...`), and report the URL and state. Otherwise report the branch only — never push or open a PR unasked.
 
 Final report shape:
@@ -107,6 +114,7 @@ Final report shape:
 ## autopilot · <spec-slug> · LANDED | HOLD
 
 Integration branch: `autopilot/<spec-slug>` from `<base>` — commits A..B
+Plan files: committed on the integration branch in `<commit>` | already committed | git-ignored, copied to each worktree
 Waypoints: N/N merged — WP-01, WP-02, ... (parallel batches: [WP-01, WP-02], [WP-03])
   WP-01 — `<test command>` → X passed, 0 failed, exit 0
 
@@ -114,5 +122,7 @@ Test evidence: `<command>` → <pass/fail counts, key lines, exit code>
 
 <four-block landing verification, verbatim>
 
-Next: `/learn-ledger` — Human Verify targets and MISSING rows above are Accepted-without-deep-review candidates; the merge decision is the user's.
+Needs your acceptance: <HC-n — what you rely on — what breaks if it is false> (or None)
+
+Next: `/learn-ledger` — Human Verify targets and MISSING / NEEDS ACCEPTANCE rows above are Accepted-without-deep-review candidates; the merge decision is the user's.
 ```
