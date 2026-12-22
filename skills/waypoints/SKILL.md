@@ -20,7 +20,7 @@ This is the self-contained replacement for `to-tickets`. What is different:
 - **No new interview, no redesign.** If the spec is ambiguous, list it on one line in the report; do not invent.
 - **Nothing added.** Scope comes from the spec only — no new feature, module, default, or refactor.
 - **Verbatim constraints.** `Inherited Hard Constraints` text is copied character-for-character from the spec's `Hard Constraints (verbatim)` block. Keep the `HC-*` IDs.
-- **Testable only.** An acceptance criterion with vague words ("gracefully", "reasonable", "robustly") is a defect; write the exact condition, number, or observable.
+- **Testable only.** An acceptance criterion with vague words ("gracefully", "reasonable", "robustly") is a defect; write the exact condition, number, or observable. The one exception is a matrix row the spec marks `Not testable`: copy the mark as the criterion (`**(HC-6)** Not testable: operating rule — no test; the user accepts it at landing`). Never add the mark yourself.
 - **Local by default.** Files go to `.no-surrender/waypoints/<spec-slug>/`. Create GitHub Issues only when the user explicitly asks for the tracker.
 
 ## Inputs — look them up yourself
@@ -89,6 +89,7 @@ Written: N waypoints in `.no-surrender/waypoints/<spec-slug>/`
 Graph: WP-01 → WP-02 → WP-04; WP-01 → WP-03 → WP-04
 
 Coverage: K/K Hard Constraints mapped, S/S seams used, M/M matrix rows covered
+Not testable per spec: HC-n, ... (or None)
 
 | Hard Constraint | Waypoints |
 | --- | --- |

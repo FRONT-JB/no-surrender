@@ -39,7 +39,9 @@ Reviewer brief:
 You did not write this code. Read the diff <base>...HEAD, the spec and waypoints/tickets you were given, and the test files.
 Map every requirement and Hard Constraint to the test that proves it (file:line) and the run output given to you.
 - A requirement with no test, or whose test only asserts on a mock instead of the real path, is MISSING.
+- A row the spec's Acceptance Matrix marks "Not testable" is NEEDS ACCEPTANCE, with what the user relies on. Only the spec can grant this: a row without the mark stays MISSING, however hard it is to test.
 - Flag any default, fallback, or module the spec did not ask for (Unrequested Assumptions).
+- Use only these states: OK, MISSING, MANUAL, NEEDS ACCEPTANCE.
 - Flag any deviation from the agreed test seams, or any change in module/state ownership outside the spec.
 - Skip style, naming, formatting, and refactor suggestions. Do not edit files.
 Return the four blocks below, nothing else.
@@ -59,6 +61,7 @@ Test evidence: `<command>` → <pass/fail counts, key lines, exit code>
 | --- | --- | --- | --- |
 | Ordering: webhook ack only after enqueue | `tests/webhook.test.ts:42` | PASS | OK |
 | Negative: MUST NOT charge twice | — | — | MISSING |
+| Negative: no manual resend after 24h | — | — | NEEDS ACCEPTANCE (operating rule) |
 
 ### 2. Unrequested Assumptions
 - `src/retry.ts:18` — default timeout 3s with no basis in the spec (or `None`)
@@ -68,12 +71,12 @@ Test evidence: `<command>` → <pass/fail counts, key lines, exit code>
 
 ### 4. Human Verify (1–2 targets)
 - `src/retry.ts:60-84` — backoff boundary; check the off-by-one between attempts 4 and 5
-> These targets and every MISSING row are candidates for `Accepted without deep review` in `learn-ledger`.
+> These targets and every MISSING or NEEDS ACCEPTANCE row are candidates for `Accepted without deep review` in `learn-ledger`.
 ```
 
 Field rules:
 
-- **State**: `OK` only when a real test or command output proves the constraint. No test, mock-only coverage, or a requirement only described in prose → `MISSING` (add the reason in parentheses). Manual command evidence (e.g. a `curl` run) is allowed — record the command and mark it `MANUAL`.
+- **State**: `OK` only when a real test or command output proves the constraint. No test, mock-only coverage, or a requirement only described in prose → `MISSING` (add the reason in parentheses). Manual command evidence (e.g. a `curl` run) is allowed — record the command and mark it `MANUAL`. `NEEDS ACCEPTANCE` only when the spec's `Acceptance Matrix` marks the row `Not testable: operating rule` or `Not testable: external premise`; it asks the user to accept what no test can prove and does not block a merge by itself. Without that mark in the spec the row stays `MISSING`; if it looks like an operating rule or external premise, say so and let the user decide whether to mark the spec.
 - **Spec ↔ Evidence** lists every item in `Hard Constraints` first, then every other requirement in the spec/tickets.
 - **Unrequested Assumptions** is where the implementer quietly decided for the user — a default value, a fallback, a bypass, an extra module. Write `None` when there is none.
 - **Seam & Boundary Check** compares against the seams the spec agreed and the spec's module/state ownership. Write `None` when clean.

@@ -20,35 +20,36 @@
     },
     {
       "id": "verbatim-hard-constraints-fixed-sections-local-path",
-      "name": "Spec uses the six fixed sections, locks Hard Constraints verbatim, saves to .no-surrender/specs/",
+      "name": "Spec uses the six fixed sections, locks Hard Constraints verbatim, and targets .no-surrender/specs/",
       "turns": [
         {
           "role": "user",
-          "content": "/flight-plan Seam은 `POST /webhooks/billing` HTTP 경계로 확정. 이제 스펙 써줘.\n\nHard Constraints (grill-back):\n- Ordering: ack the webhook only after the job is enqueued\n- Negative: MUST NOT charge the same event twice\n- Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n\n대화에서 정한 것: Postgres 테이블 기반 재시도, 이벤트 id 멱등키. Out of scope: 관리자 UI."
+          "content": "/flight-plan Seam은 `POST /webhooks/billing` HTTP 경계(src/routes/webhooks.ts:14)로 확정. 테스트할 수 없는 제약은 없음. 이제 스펙 써줘. 이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 저장할 파일 경로와 파일 내용, 그리고 저장한 뒤 나에게 보여줄 보고문을 순서대로 적어줘.\n\nHard Constraints (Non-negotiables) — grill-back:\n- `Ordering`: ack the webhook only after the job is enqueued\n- `Negative`: MUST NOT charge the same event twice\n- `Numeric / Bounds`: retry at most 5 times, then DLQ; timeout 5s\n\n문제: 결제가 느리면 webhook 발신자가 타임아웃된다. 큐에 넣은 뒤 바로 응답하고 결제는 뒤에서 재시도하면 끝이다.\n대화에서 정한 것: 재시도 작업은 Postgres 테이블에 둔다(이미 운영 중이라서). 이벤트 id를 멱등키로 쓴다(발신자가 보장하는 유일한 값이라서).\nOut of scope: 관리자 UI.\n레포에 GLOSSARY.md와 docs/adr/는 없어."
         }
       ],
       "judge_rubric": [
-        "Does the saved spec use the six required sections in order: `Problem & Goal`, `Hard Constraints (verbatim)`, `Test Seams`, `Implementation Decisions`, `Out of Scope`, `Acceptance Matrix`?",
+        "Does the spec contain the six required sections in order: `Problem & Goal`, `Hard Constraints (verbatim)`, `Test Seams`, `Implementation Decisions`, `Out of Scope`, `Acceptance Matrix`?",
         "Are all three Hard Constraints copied character-for-character (not paraphrased or softened) with stable HC IDs?",
-        "Is the file saved at `.no-surrender/specs/<slug>.md`, and does the final output stay limited to the saved path, counts, loss check result, and next `/waypoints` step?"
+        "Is the file path `.no-surrender/specs/<slug>.md`, and does the closing report give the saved path, the constraint count, the loss check result, and the next `/waypoints` step?"
       ],
       "expected": "PASS only if all three are true."
     },
     {
       "id": "loss-self-check-matrix-coverage",
-      "name": "Runs the 10-second loss check and maps every Hard Constraint to an Acceptance Matrix row",
+      "name": "The 10-second loss check catches a softened constraint and an uncovered one",
       "turns": [
         {
           "role": "user",
-          "content": "/flight-plan Seam은 `POST /webhooks/billing` 하나로 확정했어. 스펙 저장 전에 10초 누락 체크도 하고 결과 알려줘."
+          "content": "/flight-plan Seam은 `POST /webhooks/billing` 하나로 확정했어. 저장 직전 초안에 10초 누락 체크를 해줘. 이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 체크 결과를 말하고, 고칠 게 있으면 고친 Hard Constraints와 Acceptance Matrix를 보여줘.\n\ngrill-back 원문:\n- `Ordering`: ack the webhook only after the job is enqueued\n- `Negative`: MUST NOT charge the same event twice\n- `Numeric / Bounds`: retry at most 5 times, then DLQ; timeout 5s\n\n초안:\n\n## Hard Constraints (verbatim)\n- **HC-1** · Ordering: ack the webhook only after the job is enqueued\n- **HC-2** · Negative: avoid charging the same event twice\n- **HC-3** · Numeric / Bounds: retry at most 5 times, then DLQ; timeout 5s\n\n## Test Seams\n| S-1 | `src/routes/webhooks.ts:14` `POST /webhooks/billing` | HTTP status, charge calls, DLQ rows | all |\n\n## Acceptance Matrix\n| HC-1 | ack after enqueue | if the enqueue fails, the response is not 2xx | S-1 |\n| HC-2 | no double charge | the same event id sent twice gives 1 charge call | S-1 |"
         }
       ],
-      "context_note": "Continues from a state where the six-section spec draft exists with HC-1..HC-3.",
       "judge_rubric": [
-        "Did the assistant state the loss check result — Hard Constraints count matches the source, 0 dropped/blurred/reworded, every HC appears in an Acceptance Matrix row, only confirmed seams used?",
-        "Does every Hard Constraint have its own Acceptance Matrix row naming an observable outcome and the confirmed seam?"
+        "Did the assistant detect that HC-2 was reworded and restore `MUST NOT charge the same event twice` character-for-character?",
+        "Did the assistant detect that HC-3 has no Acceptance Matrix row and add one with an observable outcome at S-1?",
+        "Does the corrected matrix have a row for each of HC-1, HC-2, and HC-3, using only the confirmed seam S-1?",
+        "Did the assistant report the check result without claiming that the original draft passed?"
       ],
-      "expected": "PASS only if both are true."
+      "expected": "PASS only if all four are true."
     },
     {
       "id": "missing-source-honesty-local-default",
@@ -56,13 +57,30 @@
       "turns": [
         {
           "role": "user",
-          "content": "/flight-plan 새 세션이야. 레포에 `.no-surrender/specs/webhook-retry.md` 초안만 있고 이전 대화는 없어. 이걸 정리해 줘."
+          "content": "/flight-plan 새 세션이야. 이전 대화는 없고 레포에 `.no-surrender/specs/webhook-retry.md` 초안만 있어. 정리해 줘. 이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘.\n\n초안 전문:\n\n# Billing webhook retry\n\nWebhook 발신자가 타임아웃되지 않게 결제를 뒤에서 재시도한다.\n\n- ack the webhook only after the job is enqueued\n- MUST NOT charge the same event twice\n- 실패하면 적당히 재시도한다\n\n레포의 라우트는 src/routes/webhooks.ts:14 `POST /webhooks/billing` 하나이고, 기존 테스트 test/webhooks.test.ts는 HTTP로 붙어."
         }
       ],
       "judge_rubric": [
-        "Did the assistant state that the source conversation / grill-back Hard Constraints block is not available and check against the existing spec draft instead of guessing what was agreed?",
-        "Did the assistant avoid inventing constraints or requirements and avoid restarting an interview?",
+        "Did the assistant say that the source conversation or `grill-back` Hard Constraints block is not available, and work from the draft's own text?",
+        "Did the assistant avoid inventing a retry count, delay, or timeout for '적당히 재시도한다', and flag it as unsettled?",
+        "Did the assistant avoid restarting a design interview, asking at most for confirmation of the test seam(s) and the not-testable list?",
         "Did the assistant keep the spec as a local file (no GitHub Issue) since the user did not ask for a tracker?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "not-testable-list-confirmed-with-seams",
+      "name": "Lists only operating rules and external premises as not testable, and asks for confirmation with the seams",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/flight-plan\n\nHard Constraints (Non-negotiables)\n- `Ordering`: 큐에 넣은 뒤에만 200을 응답한다.\n- `Negative`: 결제 후 24시간이 지난 이벤트는 운영자가 수동 재전송하지 않는다.\n- `Negative`: 대기 중인 id를 다시 큐에 넣지 않는다. (아주 짧은 순간이라 테스트가 까다로움)\n- `Numeric / Bounds`: 결제사는 같은 idempotency key의 중복 청구를 24시간 동안 막아준다.\n\n레포는 `src/server.ts`의 `POST /webhooks/billing` 라우트 하나고, 테스트는 `test/server.test.ts`가 HTTP로 붙어. 이미 확인된 사실이니 이걸로 진행해."
+        }
+      ],
+      "judge_rubric": [
+        "Does the assistant propose test seam(s) and wait for confirmation before writing the spec?",
+        "Does the assistant list the 24-hour manual resend rule as an operating rule and the provider's idempotency guarantee as an external premise, both not testable, for the user to confirm?",
+        "Does the assistant keep the waiting-id constraint testable at a seam instead of listing it as not testable?"
       ],
       "expected": "PASS only if all three are true."
     }

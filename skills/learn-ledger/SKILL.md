@@ -10,7 +10,7 @@ Close a coding session by measuring **Learn** alongside **Ship** and logging cog
 
 ## Storage & format
 
-- **Directory**: `$LEARN_LEDGER_DIR` if set, otherwise `~/learn-ledger/` (create the directory if missing). Never write ledger files inside the working repository.
+- **Directory**: `$LEARN_LEDGER_DIR` if set, otherwise `~/learn-ledger/` (create the directory if missing). If you cannot read the variable (for example, the command is denied), ask the user for the directory before saving; do not assume it is unset. Never write ledger files inside the working repository.
 - **Filename**: `YYYY-MM-DD.md` (local date). If the file already exists for today, append a new session section under a `---` separator with timestamp and repo/project name.
 - **Output format**: Always use the exact template below. Keep every field concise and factual — no praise, no filler, and never fabricate a `Learn` entry when the session was pure delegation.
 
@@ -21,7 +21,7 @@ Close a coding session by measuring **Learn** alongside **Ship** and logging cog
 Before writing anything, inspect what actually happened in this session:
 - Review the conversation decisions and user choices.
 - If inside a Git repository, inspect `git status` and `git diff --stat` (or recent session commits) to ground `Ship` and `Accepted without deep review` in actual files.
-- If a `verify-diff` report or an `autopilot` landing report (`LANDED` / `HOLD`, carrying the same four-block verification) appears in the conversation, use its `Human Verify` targets and `MISSING` rows as candidates for `Accepted without deep review`.
+- If a `verify-diff` report or an `autopilot` landing report (`LANDED` / `HOLD`, carrying the same four-block verification) appears in the conversation, use its `Human Verify` targets and its `MISSING` and `NEEDS ACCEPTANCE` rows as candidates for `Accepted without deep review`.
 
 ### Step 2 — Present the uniform report
 

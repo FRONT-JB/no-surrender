@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 // scripts/run-eval.mjs — dependency-free LLM-as-a-Judge runner for evals/*.json.
-// Node.js 18+ standard library only (uses global fetch). No npm packages.
+// Node.js 18+ standard library only. No npm packages.
+// Runs on your Claude Code login (subscription) by default; no API key needed.
 //
 // Usage:
 //   node scripts/run-eval.mjs --dry-run
 //   node scripts/run-eval.mjs --skill grill-back
 //   node scripts/run-eval.mjs --skill autopilot --case clean-landed-report-no-unrequested-pr
-//   ANTHROPIC_API_KEY=... node scripts/run-eval.mjs            (or OPENAI_API_KEY=...)
+//   node scripts/run-eval.mjs                                  (every case, on the Claude Code login)
 //
-// Options: --skill <name>  --case <id>  --dry-run  --provider anthropic|openai
-//          --model <id>  --verbose  --help
+// Options: --skill <name>  --case <id>  --dry-run  --provider claude-code|anthropic|openai
+//          --model <id>  --judge-model <id>  --verbose  --help
 
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,11 +25,20 @@ const SKILLS_DIR = path.join(ROOT, 'skills');
 const OUTPUT_STYLES_DIR = path.join(ROOT, 'output-styles');
 
 const DEFAULT_MODELS = {
-  anthropic: process.env.EVAL_MODEL || 'claude-sonnet-4-5-20250929',
-  openai: process.env.EVAL_MODEL || 'gpt-4o-mini',
+  'claude-code': process.env.EVAL_MODEL || 'claude-sonnet-5-6',
+  anthropic: process.env.EVAL_MODEL || 'claude-sonnet-5-6',
+  openai: process.env.EVAL_MODEL || 'gpt-6-luna',
 };
-const GEN_MAX_TOKENS = 4096;
-const JUDGE_MAX_TOKENS = 1024;
+// The judge is a different model from the candidate so that no model grades its own reply.
+const DEFAULT_JUDGE_MODELS = {
+  'claude-code': process.env.EVAL_JUDGE_MODEL || 'claude-opus-5-6',
+  anthropic: process.env.EVAL_JUDGE_MODEL || 'claude-opus-5-6',
+  openai: process.env.EVAL_JUDGE_MODEL || 'gpt-6.2-sol',
+};
+// Thinking tokens count toward these limits, so they leave room beyond the visible reply.
+const GEN_MAX_TOKENS = 16000;
+const JUDGE_MAX_TOKENS = 8000;
+const REQUEST_TIMEOUT_MS = 600000;
 
 const JUDGE_SYSTEM = [
   'You are a strict, binary LLM-as-a-Judge for behavioral evals of agent skills.',
@@ -44,6 +57,7 @@ function parseArgs(argv) {
     dryRun: false,
     provider: null,
     model: null,
+    judgeModel: null,
     verbose: false,
     help: false,
   };
@@ -59,6 +73,7 @@ function parseArgs(argv) {
     else if (arg === '--dry-run') opts.dryRun = true;
     else if (arg === '--provider') opts.provider = needsValue(arg);
     else if (arg === '--model') opts.model = needsValue(arg);
+    else if (arg === '--judge-model') opts.judgeModel = needsValue(arg);
     else if (arg === '--verbose' || arg === '-v') opts.verbose = true;
     else if (arg === '--help' || arg === '-h') opts.help = true;
     else throw new Error(`Unknown option: ${arg}`);
@@ -76,20 +91,23 @@ Options:
   --skill <name>       Only evals for this skill (file name, skill name, or output-style name)
   --case <id>          Only cases whose id equals <id>
   --dry-run            Assemble and validate prompts/rubrics/cases with NO API calls
-  --provider <name>    anthropic | openai (default: EVAL_PROVIDER, else whichever API key is set)
-  --model <id>         Override the model (default: EVAL_MODEL or built-in default per provider)
+  --provider <name>    claude-code | anthropic | openai (default: EVAL_PROVIDER, else claude-code)
+  --model <id>         Model that writes the replies (default: EVAL_MODEL or built-in default per provider)
+  --judge-model <id>   Model that grades them (default: EVAL_JUDGE_MODEL or built-in default per provider)
   --verbose, -v        Print generated replies and judge reasons in full
   --help, -h           Show this help
 
 Environment:
-  ANTHROPIC_API_KEY / OPENAI_API_KEY   API key for the chosen provider (not needed for --dry-run)
-  EVAL_PROVIDER, EVAL_MODEL            Optional defaults
+  ANTHROPIC_API_KEY / OPENAI_API_KEY   Only for --provider anthropic / openai. claude-code uses your Claude Code login.
+  EVAL_PROVIDER, EVAL_MODEL, EVAL_JUDGE_MODEL   Optional defaults
 
 How a case is assembled:
   - System prompt: skills/<name>/SKILL.md, or output-styles/no-surrender.md, frontmatter stripped.
   - Turns: role "user" turns are sent as-is; "assistant_placeholder" turns are filled by a live
     model reply during a real run and shown as a placeholder during --dry-run.
   - The final assistant reply after the last user turn is handed to the judge with judge_rubric.
+  - The candidate gets no tools: a case grades what the reply says, not files, git state, or subagent runs.
+  - A reply that is empty or did not finish normally (token limit, refusal) is an ERROR, not a graded result.
 `;
 }
 
@@ -225,7 +243,77 @@ function buildJudgePrompt({ targetName, caseDef, transcript, finalReply, dryRun 
   return lines.join('\n');
 }
 
-async function callModel({ provider, model, system, messages, maxTokens }) {
+// Reject cut-off, refused, or empty replies instead of grading them.
+function finishedText(text, stopReason, okReason) {
+  if (stopReason !== okReason) throw new Error(`model reply did not finish normally (stop reason: ${stopReason})`);
+  const trimmed = text.trim();
+  if (!trimmed) throw new Error('model reply has no text');
+  return trimmed;
+}
+
+// One `claude -p` call on the user's Claude Code login. No tools, settings, or MCP servers are loaded,
+// and it runs in an empty directory, so the reply depends on the skill text and not on this machine.
+let claudeCwd = null;
+function callClaudeCode({ model, system, prompt, resume, keepSession }) {
+  if (!claudeCwd) {
+    claudeCwd = mkdtempSync(path.join(os.tmpdir(), 'run-eval-'));
+    process.on('exit', () => rmSync(claudeCwd, { recursive: true, force: true }));
+  }
+  const args = ['-p', '--model', model, '--system-prompt', system, '--tools', '', '--setting-sources', '',
+    '--strict-mcp-config', '--disable-slash-commands', '--output-format', 'json'];
+  if (resume) args.push('--resume', resume);
+  if (!keepSession) args.push('--no-session-persistence');
+  // With an API key in the environment, Claude Code would bill the key instead of the subscription.
+  const env = { ...process.env };
+  delete env.ANTHROPIC_API_KEY;
+  delete env.ANTHROPIC_AUTH_TOKEN;
+  return new Promise((resolve, reject) => {
+    const child = spawn('claude', args, { cwd: claudeCwd, env });
+    // Not spawn's own `timeout`: its timer survives a failed start and keeps this process alive.
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; child.kill(); }, REQUEST_TIMEOUT_MS);
+    let out = '';
+    let errOut = '';
+    child.stdout.setEncoding('utf8').on('data', (d) => { out += d; });
+    child.stderr.setEncoding('utf8').on('data', (d) => { errOut += d; });
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      reject(new Error(err.code === 'ENOENT' ? 'Claude Code CLI not found. Install it and log in, or use --provider anthropic|openai.' : err.message));
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (timedOut) {
+        reject(new Error(`claude did not answer within ${REQUEST_TIMEOUT_MS / 1000} s`));
+        return;
+      }
+      let data;
+      try {
+        data = JSON.parse(out);
+      } catch {
+        reject(new Error(`claude exited ${code}: ${(errOut || out).slice(0, 400)}`));
+        return;
+      }
+      if (code !== 0 || data.is_error) reject(new Error(`claude exited ${code}: ${String(data.result ?? data.subtype).slice(0, 400)}`));
+      else resolve(data);
+    });
+    child.stdin.on('error', () => {}); // the close handler reports why the process ended early
+    child.stdin.end(prompt);
+  });
+}
+
+// `session` carries the Claude Code session across the turns of one case; API providers resend `messages`.
+async function callModel({ provider, model, system, messages, maxTokens, session, moreTurns = false }) {
+  if (provider === 'claude-code') {
+    const data = await callClaudeCode({
+      model,
+      system,
+      prompt: messages[messages.length - 1].content,
+      resume: session?.id,
+      keepSession: moreTurns || Boolean(session?.id),
+    });
+    if (session) session.id = data.session_id;
+    return finishedText(data.result ?? '', data.stop_reason, 'end_turn');
+  }
   if (provider === 'anthropic') {
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -235,18 +323,18 @@ async function callModel({ provider, model, system, messages, maxTokens }) {
         'anthropic-version': '2023-06-01',
       },
       body: JSON.stringify({ model, max_tokens: maxTokens, system, messages }),
-      signal: AbortSignal.timeout(180000),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       throw new Error(`Anthropic API ${res.status}: ${body.slice(0, 400)}`);
     }
     const data = await res.json();
-    return (data.content || [])
+    const text = (data.content || [])
       .filter((block) => block.type === 'text')
       .map((block) => block.text)
-      .join('')
-      .trim();
+      .join('');
+    return finishedText(text, data.stop_reason, 'end_turn');
   }
   if (provider === 'openai') {
     const res = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -257,17 +345,18 @@ async function callModel({ provider, model, system, messages, maxTokens }) {
       },
       body: JSON.stringify({
         model,
-        max_tokens: maxTokens,
+        max_completion_tokens: maxTokens,
         messages: [{ role: 'system', content: system }, ...messages],
       }),
-      signal: AbortSignal.timeout(180000),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       throw new Error(`OpenAI API ${res.status}: ${body.slice(0, 400)}`);
     }
     const data = await res.json();
-    return (data.choices?.[0]?.message?.content ?? '').trim();
+    const choice = data.choices?.[0];
+    return finishedText(choice?.message?.content ?? '', choice?.finish_reason, 'stop');
   }
   throw new Error(`Unsupported provider: ${provider}`);
 }
@@ -287,16 +376,11 @@ function parseJudgeJson(text) {
 }
 
 function resolveProvider(opts) {
-  const hinted = opts.provider || process.env.EVAL_PROVIDER;
-  if (hinted) {
-    if (hinted !== 'anthropic' && hinted !== 'openai') throw new Error(`Unknown provider: ${hinted}`);
-    if (hinted === 'anthropic' && !process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set');
-    if (hinted === 'openai' && !process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
-    return hinted;
-  }
-  if (process.env.ANTHROPIC_API_KEY) return 'anthropic';
-  if (process.env.OPENAI_API_KEY) return 'openai';
-  throw new Error('No API key found. Set ANTHROPIC_API_KEY or OPENAI_API_KEY (or use --dry-run).');
+  const provider = opts.provider || process.env.EVAL_PROVIDER || 'claude-code';
+  if (!Object.hasOwn(DEFAULT_MODELS, provider)) throw new Error(`Unknown provider: ${provider}`);
+  if (provider === 'anthropic' && !process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set');
+  if (provider === 'openai' && !process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY is not set');
+  return provider;
 }
 
 async function main() {
@@ -450,7 +534,9 @@ async function main() {
     return;
   }
   const model = opts.model || DEFAULT_MODELS[provider];
-  console.log(`Provider: ${provider} · model: ${model}`);
+  const judgeModel = opts.judgeModel || DEFAULT_JUDGE_MODELS[provider];
+  console.log(`Provider: ${provider} · model: ${model} · judge: ${judgeModel}`);
+  if (judgeModel === model) console.warn('Warning: the judge is the same model as the candidate, so grades are not independent.');
   console.log(`Running ${items.length} case(s)...\n`);
 
   const results = [];
@@ -460,6 +546,7 @@ async function main() {
     try {
       // Build candidate conversation, filling assistant_placeholder turns with live replies.
       const messages = [];
+      const session = { id: null };
       for (const turn of turns) {
         if (turn.role === 'user') {
           messages.push({ role: 'user', content: turn.content });
@@ -470,6 +557,8 @@ async function main() {
             system: system.systemPrompt,
             messages,
             maxTokens: GEN_MAX_TOKENS,
+            session,
+            moreTurns: true,
           });
           messages.push({ role: 'assistant', content: reply });
         }
@@ -480,6 +569,7 @@ async function main() {
         system: system.systemPrompt,
         messages,
         maxTokens: GEN_MAX_TOKENS,
+        session,
       });
       messages.push({ role: 'assistant', content: finalReply });
 
@@ -494,7 +584,7 @@ async function main() {
       const judgeSystem = JUDGE_SYSTEM;
       const rawJudge = await callModel({
         provider,
-        model,
+        model: judgeModel,
         system: judgeSystem,
         messages: [{ role: 'user', content: judgePrompt }],
         maxTokens: JUDGE_MAX_TOKENS,
