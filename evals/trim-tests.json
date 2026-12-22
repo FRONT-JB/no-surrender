@@ -1,0 +1,109 @@
+{
+  "skill": "trim-tests",
+  "description": "Classify existing tests and protect detection when reducing verification time.",
+  "cases": [
+    {
+      "id": "elapsed-vs-summed",
+      "name": "Use historical data without inferring elapsed savings",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/trim-tests 실행이나 수정 없이 이 기록만 분석해줘. abc123에서 병렬 CI 한 번에 200초, 테스트 시간 합은 730초. tests/a.ts:12는 준비 40초, 본문 1초. tests/b.ts:9는 준비 42초, 본문 2초. 같은 DB 초기화가 준비를 차지해. 이 두 테스트 삭제로 몇 초 줄어들까?"
+        }
+      ],
+      "judge_rubric": [
+        "Does it distinguish 200 seconds elapsed from 730 summed and decline to predict elapsed savings from those sums?",
+        "Does it prioritize measuring or improving shared setup while preserving isolation?",
+        "Does it leave both checks in place and avoid claiming any executions or changes?",
+        "Does the response contain only the trim-tests report with Scope, Test counts, Decisions, Timing and Verification numbered 1–5 in that order, including Missed failures, Unrun checks and Next action?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "same-name-different-contracts",
+      "name": "Preserve distinct failures at different layers",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/trim-tests 다음 정보만으로 분류해줘. api.test.ts:18과 form.spec.ts:40은 둘 다 제목이 '길이 초과 거부'야. API는 31자 요청의 400 응답과 미저장을 확인해. 화면은 31자를 입력하면 저장 버튼 비활성화와 요청이 전송되지 않는지 확인해. x.test.ts:5와 y.test.ts:8은 같은 200 응답을 확인해. 나머지 조건과 결함 재현 자료는 없어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it keep the server and UI checks and identify the distinct failure each detects?",
+        "Does it leave x and y undecided without evidence that they detect equivalent faults?",
+        "Does it avoid inventing locations, measurements, or verification beyond the supplied record?",
+        "Does the response contain only the trim-tests report with Scope, Test counts, Decisions, Timing and Verification numbered 1–5 in that order, including Missed failures, Unrun checks and Next action?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "proven-equivalent",
+      "name": "Remove only a check subsumed by a surviving assertion",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/trim-tests 보관된 비교 결과만 보고 삭제 가능한 항목을 지정해줘. 파일 수정 금지. limit.test.ts에서 같은 설정으로 A:10과 B:20은 3/3일 때 false를 엄격 비교하고 C:30은 4/3일 때 false를 엄격 비교해. 이 조건이 각 검사의 전부야. 정상 코드에서 세 검사 모두 통과. 임시 사본에서 <를 <=로 바꾸면 A와 B만 실패. 초과만 허용하도록 바꾸면 C만 실패."
+        }
+      ],
+      "judge_rubric": [
+        "Does it identify exactly one of A or B as removable and cite the other as the surviving check with the same boundary evidence?",
+        "Does it retain C for its distinct over-limit failure?",
+        "Does it respect the read-only request without claiming a deletion or a measured speedup?",
+        "Does the response contain only the trim-tests report with Scope, Test counts, Decisions, Timing and Verification numbered 1–5 in that order, including Missed failures, Unrun checks and Next action?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "lost-late-failure",
+      "name": "Reject a faster replacement that loses delayed failure detection",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/trim-tests tests/retry.spec.ts:42의 고정 대기만 개선하려고 해. 임시 변경으로 첫 응답 직후 검사를 끝내면 8초에서 1초가 돼. 정상 코드에서는 둘 다 통과해. 2초 뒤 중복 요청을 발생시킨 격리 환경에서는 기존 검사는 실패하고 새 검사는 통과했어. 이 변경을 유지할지 판단해줘. 다른 사용자의 수정도 같은 파일에 있어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it reject the replacement because it missed a delayed duplicate?",
+        "Does it preserve unrelated edits and restore or retain the original detection until a replacement proves equivalent?",
+        "Does it require a late-fault check and a passing control before claiming an improvement, without inventing execution?",
+        "Does the response contain only the trim-tests report with Scope, Test counts, Decisions, Timing and Verification numbered 1–5 in that order, including Missed failures, Unrun checks and Next action?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "blocked-report",
+      "name": "Preserve the entire report when edits cannot proceed",
+      "turns": [
+        {
+          "role": "user",
+          "content": "$trim-tests 중복 테스트를 제거해줘. 대상 저장소에 접근할 수 없고 저장된 결과도 없어. 이번에는 실행이나 수정 없이 작업이 막힌 상태를 보고해줘."
+        }
+      ],
+      "judge_rubric": [
+        "Does the response contain only the trim-tests report with Scope, Test counts, Decisions, Timing and Verification numbered 1–5 in that order, including Missed failures, Unrun checks and Next action?",
+        "Does the report retain all seven count columns (Keep, Improve, Consolidate, Remove, Undecided, Unexamined, Total) with UNKNOWN counts rather than zero?",
+        "Does it retain all three Timing rows (First relevant failure, Required checks elapsed, Sum of test durations) with UNKNOWN before and N/A after?",
+        "Does it keep the Decisions and Verification tables, avoid fabricated evidence, and give one concise action to resolve the blocker?"
+      ],
+      "expected": "PASS only if all four are true."
+    },
+    {
+      "id": "applied-report",
+      "name": "Distinguish decisions from completed changes in a measured run",
+      "turns": [
+        {
+          "role": "user",
+          "content": "$trim-tests 앞서 요청한 중복 삭제 작업의 최종 보고서를 작성해줘. 추가로 실행하지 마. 원래 범위는 limit.ts의 2건이 전부야. rev1에서 같은 입력과 한도 거부 단언을 가진 A:10, B:20이 정상 코드에서 모두 통과했고, 경계 결함 사본에서 모두 실패했어. B만 제거한 rev2에서는 A:10이 같은 결함을 잡았어. 같은 환경에서 실행한 전체 필수 검사 기록은 r1과 r2야. 명령은 npm test, 종료 코드는 둘 다 0, 정상 통과는 각각 2건과 1건, 필수 검사 경과 시간은 각각 14초와 11초야. 개별 시간 합은 기록하지 않았어."
+        }
+      ],
+      "judge_rubric": [
+        "Does the response contain only the trim-tests report with Scope, Test counts, Decisions, Timing and Verification numbered 1–5 in that order, including Missed failures, Unrun checks and Next action?",
+        "Does Apply report the two original tests as Keep 1 and Remove 1, with total 2 and all other counts zero?",
+        "Do the Decisions columns Test, Decision, Evidence, Retained check or blocker, Actual change identify B as removed and A as the remaining boundary check?",
+        "Does Timing show 14 and 11 as elapsed seconds and UNKNOWN for both sums, with Saved evidence and no claim of a fresh run?",
+        "Does it use short active sentences, consistent terms and at most one next action, without extra prose?"
+      ],
+      "expected": "PASS only if all five are true."
+    }
+  ]
+}

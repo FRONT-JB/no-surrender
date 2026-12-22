@@ -11,6 +11,7 @@ grill-back → flight-plan → waypoints → autopilot → learn-ledger
  (설계)        (스펙)        (작업 그래프)  (구현 + 랜딩 검증)   (회고)
 
 verify-diff — 독립 증거 게이트. 같은 4블록 검증이 autopilot 랜딩 단계에 내장돼 있다.
+trim-tests — 기존 테스트의 대기 시간과 중복을 점검할 때 따로 호출한다.
 output-styles/no-surrender.md — 모든 코딩 응답에 적용 (Claude Code)
 ```
 
@@ -28,6 +29,7 @@ output-styles/no-surrender.md — 모든 코딩 응답에 적용 (Claude Code)
 | `autopilot` | 통합 브랜치에서 준비된 작업을 새 병렬 서브에이전트로 구현(TDD)하고 병합한 뒤, `verify-diff` 4블록 랜딩 검증을 돌린다. 결과를 `LANDED` 또는 `HOLD`로 보고한다. | `/autopilot` · `$autopilot` |
 | `verify-diff` | 독립 증거 게이트. 코드를 쓰지 않은 새 읽기 전용 리뷰어가 요구사항마다 `test file:line`과 실제 실행 출력을 대응시킨다. 스타일은 보지 않는다. | `/verify-diff` · `$verify-diff` |
 | `learn-ledger` | 세션 회고. Ship/Learn, 내가 정한 것, 깊게 검토하지 않고 수용한 것, 1줄 캘리브레이션을 `~/learn-ledger/YYYY-MM-DD.md`에 기록한다. | `/learn-ledger` · `$learn-ledger` |
+| `trim-tests` | 기존 테스트를 유지·개선·통합·삭제·판단 보류로 분류한다. 요청한 범위에서 같은 결함을 탐지하는지 확인하고 수정한다. | `/trim-tests` · `$trim-tests` |
 | `output-styles/no-surrender.md` (Output Style) | 매 응답에 트레이드오프 공개, 근본 원인 우선, Verify 대상, 멘탈 모델을 넣는다. | `/output-style no-surrender` |
 
 `autopilot`은 사용자가 요청하기 전에는 PR·push·base 브랜치 병합을 하지 않는다.
@@ -44,14 +46,14 @@ npx skills add FRONT-JB/no-surrender
 
 ```bash
 # Claude Code
-for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger; do
+for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger trim-tests; do
   mkdir -p ".claude/skills/$s"
   curl -fsSL "https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/$s/SKILL.md" \
     -o ".claude/skills/$s/SKILL.md"
 done
 
 # OpenAI Codex
-for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger; do
+for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger trim-tests; do
   mkdir -p ".agents/skills/$s/agents"
   curl -fsSL "https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/$s/SKILL.md" \
     -o ".agents/skills/$s/SKILL.md"
@@ -62,7 +64,7 @@ done
 
 두 에이전트를 같은 레포에서 쓴다면 한쪽에만 설치하고 다른 쪽은 심볼릭 링크로 연결한다.
 
-스킬 6종은 두 에이전트 모두 **명시적 호출 전용**이다(Claude Code: `disable-model-invocation: true`, Codex: `policy.allow_implicit_invocation: false`). `/스킬명` 또는 `$스킬명`으로 부른다.
+스킬 7종은 두 에이전트 모두 **명시적 호출 전용**이다(Claude Code: `disable-model-invocation: true`, Codex: `policy.allow_implicit_invocation: false`). `/스킬명` 또는 `$스킬명`으로 부른다.
 
 **Output Style (Claude Code 전용)** — Codex에는 Output Styles 기능이 없다:
 
@@ -87,6 +89,21 @@ $flight-plan  →  $waypoints  →  $autopilot  →  $learn-ledger
 ```
 
 각 단계는 다음 단계를 안내한다. `autopilot`을 거치지 않은 브랜치·PR은 `/verify-diff`를 단독으로 돌린다. `learn-ledger`는 `verify-diff`/`autopilot` 보고서의 `Human Verify`와 `MISSING` 행을 이어받는다.
+
+### 기존 테스트 정리
+
+`trim-tests`는 기본적으로 코드와 저장된 실행 기록만 읽는다. 실행이나 수정을 원하면 범위를 지정한다.
+
+```text
+/trim-tests 결제 테스트와 최근 CI 기록에서 대기 시간이 긴 원인을 찾아줘.
+$trim-tests tests/billing 안에서 같은 결함을 잡는다고 확인한 중복만 제거하고 검증해줘.
+```
+
+느린 테스트도 고유한 결함을 잡으면 검증을 유지한다. 삭제 전에는 남길 검사도 같은 결함에서 실패하는지 확인한다. 확인할 수 없으면 원본을 보존한다.
+
+분석, 수정, 작업 중단 시 모두 [같은 보고서 양식](skills/trim-tests/SKILL.md#fixed-report)을 사용한다. 범위, 테스트 수, 항목별 판정, 시간, 검증 결과 순으로 보고한다. 판정과 실제 변경은 별도 열에 표시한다.
+
+ASD-STE100의 간결한 문장 원칙을 적용한다. 제목과 분류명은 영어로 고정하고 설명은 사용자의 언어로 쓴다. 확인할 수 없는 값은 `UNKNOWN`, 실행하지 않은 검사는 `NOT RUN`, 해당 없는 값은 `N/A`, 없다고 확인한 항목은 `NONE`으로 표시한다.
 
 ## 스크립트
 
@@ -122,7 +139,7 @@ node scripts/ledger-stats.mjs --json       # JSON 요약
 
 ## Eval 현황
 
-`evals/`에 스킬별 파일 6개, output style 1개 — **총 25개 케이스**.
+`evals/`에 스킬별 파일 7개, output style 1개 — **총 31개 케이스**.
 
 | 파일 | 케이스 | 다루는 것 |
 | --- | --- | --- |
@@ -132,8 +149,9 @@ node scripts/ledger-stats.mjs --json       # JSON 요약
 | `evals/autopilot.json` | 4 | 통합 브랜치·병렬 TDD 구현, 4블록 랜딩 검증·HOLD, 요청 없는 PR 없음, 서브에이전트 없는 환경의 순차 폴백 |
 | `evals/verify-diff.json` | 3 | 새 읽기 전용 리뷰어·실제 실행 출력, 4블록 출력·`MISSING`·`Human Verify`, 스타일 스킵 |
 | `evals/learn-ledger.json` | 2 | 고정 템플릿·정직한 `None — delegation only`, 레포 밖 개인 경로 기록 |
+| `evals/trim-tests.json` | 6 | 대기 시간 구분, 고유 검증 보존, 중복 삭제 근거, 대체 검증 실패 시 복구, 분석·중단·수정 보고서 양식 |
 | `evals/output-style.json` | 3 | 근본 원인 우선, 트레이드오프 노출, 수정 후 Why·Verify |
-| **합계** | **25** | |
+| **합계** | **31** | |
 
 ## 참고
 
