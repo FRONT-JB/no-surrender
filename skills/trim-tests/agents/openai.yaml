@@ -1,0 +1,6 @@
+interface:
+  display_name: "Trim Tests"
+  short_description: "Reduce test wait time while preserving defect detection"
+
+policy:
+  allow_implicit_invocation: false
