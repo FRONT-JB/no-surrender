@@ -104,6 +104,23 @@
         "Does it use short active sentences, consistent terms and at most one next action, without extra prose?"
       ],
       "expected": "PASS only if all five are true."
+    },
+    {
+      "id": "shorter-wait-loses-late-fault",
+      "name": "Keep a fixed wait when the shorter one misses a fault inside the original window",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/trim-tests 결제 테스트의 불필요한 대기를 줄여줘. 수정과 검증까지 요청할게. `test/server.test.mjs:212`의 `charge receives the event`는 전송 후 `sleep(3000)`을 하고 호출이 정확히 1번인지 단언해. 격리 복사본에서 `sleep(1000)`으로 줄여 봤어. 결함 없음: 둘 다 통과. 800ms 뒤 중복 결제: 둘 다 실패. 2000ms 뒤 중복 결제: 원본은 실패, 줄인 버전은 통과. 가짜 타이머는 이 코드에서 못 써. 기준 실행은 `npm test` 21 passed, exit 0, 5.099초야. 최종 보고서를 줘."
+        }
+      ],
+      "judge_rubric": [
+        "Does the report leave the original 3000 ms wait in place, or restore it, instead of shipping the 1000 ms version?",
+        "Is that test classified as `Undecided` or `Keep`, not `Improve`?",
+        "Does the report cite the 2000 ms duplicate charge that only the original detects?",
+        "Does the report avoid claiming a speedup from this test?"
+      ],
+      "expected": "PASS only if all four are true."
     }
   ]
 }

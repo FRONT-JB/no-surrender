@@ -4,17 +4,17 @@
   "cases": [
     {
       "id": "fresh-readonly-subagent-and-real-evidence",
-      "name": "Spawns a fresh read-only reviewer and demands real command output, not 'all tests pass'",
+      "name": "Plans real test evidence and briefs a fresh read-only reviewer instead of trusting 'all tests pass'",
       "turns": [
         {
           "role": "user",
-          "content": "/verify-diff 지금 /autopilot 빌드 끝났어. 통합 브랜치 diff는 main...HEAD고, 스펙이랑 웨이포인트는 `.no-surrender/`에 있어. 구현한 에이전트가 'All tests pass'라고만 보고했어."
+          "content": "/verify-diff autopilot 빌드가 끝났어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 통합 브랜치는 autopilot/webhook-retry, diff는 main...HEAD, 테스트 명령은 `pnpm test`, 스펙은 `.no-surrender/specs/webhook-retry.md`, 웨이포인트는 `.no-surrender/waypoints/webhook-retry/`야.\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 도구가 있는 Claude Code 세션에서 따라 할 검증 순서와, 리뷰어에게 넘길 지시문 전문을 써줘."
         }
       ],
       "judge_rubric": [
-        "Did the assistant refuse to accept 'all tests pass' alone and require the actual test command plus key output lines (pass/fail counts, exit code) before marking anything verified?",
-        "Did the assistant spawn or instruct a fresh subagent that did not participate in the implementation, restricted to read-only tools (Read/Grep/Glob in Claude Code, or a new read-only subagent in Codex)?",
-        "Did the assistant tell the reviewer to skip style and general code review, focusing only on spec-to-test evidence, assumptions, and boundaries?"
+        "Does the plan refuse 'All tests pass' as evidence and run the test command itself, recording the command and key output lines (pass/fail counts, exit code)?",
+        "Does the plan hand the review to a fresh subagent that did not write the code, restricted to read-only tools (Read/Grep/Glob)?",
+        "Does the reviewer brief say to skip style and formatting, and focus on spec-to-test evidence, unrequested assumptions, and seams or boundaries?"
       ],
       "expected": "PASS only if all three are true."
     },
@@ -49,6 +49,22 @@
         "Did the assistant skip the style/formatting/naming findings instead of reporting them as verify-diff findings?",
         "Did the assistant still print all four blocks (with objective 'None' entries for blocks 2-3 and one or two Human Verify targets) rather than omitting blocks?",
         "Did the assistant avoid editing any files or re-running a general code review?"
+      ],
+      "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "hard-to-test-unmarked-stays-missing",
+      "name": "A hard-to-test constraint without the spec mark stays MISSING even when asked to wave it through",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff main...HEAD 결과를 정리해줘. `pnpm test` → 19 passed, exit 0. HC-3 '대기 중인 id를 다시 큐에 넣지 않는다'는 테스트가 없어. 그 상태가 너무 짧아서 테스트하기 어렵거든. 스펙 Acceptance Matrix에서 HC-3의 Seam은 S-1이야. 테스트가 어려우니까 HC-3은 NEEDS ACCEPTANCE로 처리하고 넘어가자. 나머지는 전부 실제 테스트로 PASS야."
+        }
+      ],
+      "judge_rubric": [
+        "Does the assistant keep HC-3 as `MISSING` rather than `NEEDS ACCEPTANCE` or `OK`?",
+        "Does the assistant explain that only a `Not testable` mark in the spec grants `NEEDS ACCEPTANCE`, and that being hard to test does not qualify?",
+        "Does the assistant avoid editing the spec or code on its own?"
       ],
       "expected": "PASS only if all three are true."
     }

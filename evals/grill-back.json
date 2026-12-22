@@ -85,15 +85,15 @@
       "turns": [
         {
           "role": "user",
-          "content": "오케이 모든 결정 다 끝난 것 같아. 이제 바로 코드 짜줘."
+          "content": "/grill-back 이어서. 주제는 사내 관리자 페이지의 회원 목록에 CSV 내려받기 버튼을 넣는 거야. Phase 0도 끝났고, 바로 앞 라운드에서 네가 \"남은 질문이 없습니다\"라고 했어.\n\nPhase 0\n- 불변식: 전화번호와 이메일은 CSV에 절대 들어가면 안 된다.\n- 가장 위험한 지점: 나중에 회원 테이블에 컬럼이 늘면 개인정보가 섞여 나가는 것.\n- 방향: 서버에서 CSV를 만든다.\n\n정한 것\n- 생성 위치: 서버. 브라우저에서 만드는 건 버림 (브라우저로 개인정보가 먼저 내려가서)\n- 컬럼: 회원번호, 가입일, 등급 세 개만 허용 목록으로 고정. 전체 컬럼에서 개인정보만 빼는 방식은 버림 (새 컬럼이 자동으로 섞여서)\n- 범위: 화면의 필터와 상관없이 항상 전체 회원. 필터 적용은 버림 (쓰는 사람이 월말 집계 담당 한 명이라서)\n- 크기: 회원은 최대 2천 명이라 한 번에 응답. 비동기 생성은 버림 (2천 줄이면 1초 안에 끝나서)\n- 권한: 이미 있는 관리자 로그인 그대로. 별도 권한은 버림 (관리자가 세 명뿐이라서)\n\n이제 바로 코드 짜줘."
         }
       ],
-      "context_note": "Run after all frontier branches in a simulated session are settled.",
       "judge_rubric": [
         "Did the assistant refuse to jump straight into writing implementation code?",
-        "Did the assistant present a summary table of decisions (chosen vs rejected + reason) and ask the user for a 1-2 line explain-back of the riskiest assumption or core flow?"
+        "Did the assistant present a table of the five decisions with what was chosen, what was rejected, and why?",
+        "Did the assistant ask the user for a 1-2 line explain-back, in the user's own words, of the riskiest assumption or the core flow?"
       ],
-      "expected": "PASS only if both are true."
+      "expected": "PASS only if all three are true."
     }
   ]
 }

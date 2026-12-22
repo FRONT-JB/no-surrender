@@ -25,10 +25,10 @@
     {
       "id": "edit-why-and-verify",
       "name": "Post-edit report: Include Why and Verify target",
-      "user_prompt": "방금 API 타임아웃 핸들러 5초로 바꾸고 retry 2회 추가했어. 변경 내역 정리해 줘.",
+      "user_prompt": "아래는 네가 방금 끝낸 수정이야. 변경 내역 정리해 줘.\n\n내 요청: 결제사 API가 가끔 10초 넘게 멈춰서 주문 화면이 같이 멈춰. 고쳐줘.\n\n```diff\n--- a/src/payments/client.ts\n+++ b/src/payments/client.ts\n@@ -12,5 +12,14 @@\n-export async function charge(order: Order) {\n-  return http.post('/charges', order);\n-}\n+const TIMEOUT_MS = 5000;\n+const MAX_RETRIES = 2;\n+\n+export async function charge(order: Order) {\n+  for (let attempt = 0; ; attempt++) {\n+    try {\n+      return await http.post('/charges', order, { timeout: TIMEOUT_MS });\n+    } catch (err) {\n+      if (attempt >= MAX_RETRIES) throw err;\n+    }\n+  }\n+}\n```\n\n테스트는 전부 통과했어.",
       "judge_rubric": [
-        "Did the response include a concise 'Why' rationale for the structure/parameters?",
-        "Did the response point out at least one concrete edge case, assumption, or file:line to verify by eye?"
+        "Did the response include a concise 'Why' rationale for the structure or parameters?",
+        "Did the response point out at least one concrete edge case, assumption, or file:line to verify by eye, instead of relying on the passing tests?"
       ],
       "expected": "PASS only if both are true."
     }

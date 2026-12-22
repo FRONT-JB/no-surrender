@@ -32,7 +32,7 @@ output-styles/no-surrender.md — 모든 코딩 응답에 적용 (Claude Code)
 | `trim-tests` | 기존 테스트를 유지·개선·통합·삭제·판단 보류로 분류한다. 요청한 범위에서 같은 결함을 탐지하는지 확인하고 수정한다. | `/trim-tests` · `$trim-tests` |
 | `output-styles/no-surrender.md` (Output Style) | 매 응답에 트레이드오프 공개, 근본 원인 우선, Verify 대상, 멘탈 모델을 넣는다. | `/output-style no-surrender` |
 
-`autopilot`은 사용자가 요청하기 전에는 PR·push·base 브랜치 병합을 하지 않는다.
+`autopilot`은 사용자가 요청하기 전에는 PR·push·base 브랜치 병합을 하지 않는다. 커밋하지 않은 스펙과 WP 파일은 통합 브랜치에 먼저 커밋한다. 그 밖에 커밋하지 않은 사용자 변경이 있으면 시작하지 않고 멈춘다.
 
 ## 설치
 
@@ -88,7 +88,9 @@ $grill-back 빌링 서비스에 webhook 재시도 큐를 넣고 싶어.
 $flight-plan  →  $waypoints  →  $autopilot  →  $learn-ledger
 ```
 
-각 단계는 다음 단계를 안내한다. `autopilot`을 거치지 않은 브랜치·PR은 `/verify-diff`를 단독으로 돌린다. `learn-ledger`는 `verify-diff`/`autopilot` 보고서의 `Human Verify`와 `MISSING` 행을 이어받는다.
+각 단계는 다음 단계를 안내한다. `autopilot`을 거치지 않은 브랜치·PR은 `/verify-diff`를 단독으로 돌린다. `learn-ledger`는 `verify-diff`/`autopilot` 보고서의 `Human Verify`, `MISSING`, `NEEDS ACCEPTANCE` 행을 이어받는다.
+
+운영 규칙("24시간 뒤 재전송 금지")과 외부 시스템의 약속("결제사가 중복 청구를 막는다")은 테스트로 증명할 수 없다. `flight-plan`이 이런 항목을 심과 함께 확인받아 스펙에 `Not testable`로 표시한다. 검증 단계는 표시된 항목만 `NEEDS ACCEPTANCE`로 보고하고, 이 항목만으로는 `HOLD`하지 않는다. 표시가 없는 항목은 테스트하기 어려워도 `MISSING`이다.
 
 ### 기존 테스트 정리
 
@@ -111,16 +113,26 @@ Node.js 18+ 표준 라이브러리만 쓴다.
 
 ### `scripts/run-eval.mjs`
 
-`evals/*.json`의 각 케이스에 대상 스킬(또는 `output-styles/no-surrender.md`)을 시스템 프롬프트로 넣어 응답을 만들고, 케이스의 `judge_rubric`으로 LLM-as-a-Judge 채점을 한다. `ANTHROPIC_API_KEY` 또는 `OPENAI_API_KEY`가 필요하다.
+`evals/*.json`의 각 케이스에 대상 스킬(또는 `output-styles/no-surrender.md`)을 시스템 프롬프트로 넣어 응답을 만들고, 케이스의 `judge_rubric`으로 LLM-as-a-Judge 채점을 한다. Claude Code 로그인을 사용하므로 API 키가 필요 없고, 구독 사용량이 든다. 스킬을 쓰는 데는 이 스크립트가 필요 없다.
 
 ```bash
-node scripts/run-eval.mjs --dry-run                     # 조립·검증만, API 호출 없음
+node scripts/run-eval.mjs --dry-run                     # 조립·검증만, 모델 호출 없음
 node scripts/run-eval.mjs --skill grill-back            # 한 스킬의 모든 케이스
 node scripts/run-eval.mjs --skill autopilot --case clean-landed-report-no-unrequested-pr
-ANTHROPIC_API_KEY=... node scripts/run-eval.mjs         # 또는 OPENAI_API_KEY=...
+node scripts/run-eval.mjs                               # 전체 케이스
 ```
 
-옵션: `--skill <name>`, `--case <id>`, `--dry-run`, `--provider anthropic|openai`, `--model <id>`, `--verbose`, `--help`. `FAIL`/`ERROR`가 있으면 종료 코드가 0이 아니다.
+옵션: `--skill <name>`, `--case <id>`, `--dry-run`, `--provider claude-code|anthropic|openai`, `--model <id>`, `--judge-model <id>`, `--verbose`, `--help`. `FAIL`/`ERROR`가 있으면 종료 코드가 0이 아니다.
+
+응답 생성과 채점에는 서로 다른 모델을 쓴다. `EVAL_MODEL`과 `EVAL_JUDGE_MODEL`로도 바꿀 수 있다.
+
+| provider | 응답 생성 | 채점 |
+| --- | --- | --- |
+| `claude-code` (기본) | `claude-sonnet-5-6` | `claude-opus-5-6` |
+| `anthropic` (`ANTHROPIC_API_KEY` 필요) | `claude-sonnet-5-6` | `claude-opus-5-6` |
+| `openai` (`OPENAI_API_KEY` 필요) | `gpt-6-luna` | `gpt-6.2-sol` |
+
+모델에 도구를 주지 않으므로, 케이스에 필요한 자료를 넣고 응답 내용만 채점한다. 실제 파일 저장, git 상태, 서브에이전트 실행은 검증하지 않는다. 토큰 한도나 거부로 끝난 응답은 채점하지 않고 `ERROR`로 처리한다.
 
 ### `scripts/ledger-stats.mjs`
 
@@ -139,19 +151,19 @@ node scripts/ledger-stats.mjs --json       # JSON 요약
 
 ## Eval 현황
 
-`evals/`에 스킬별 파일 7개, output style 1개 — **총 31개 케이스**.
+`evals/`에 스킬별 파일 7개, output style 1개 — **총 37개 케이스**.
 
 | 파일 | 케이스 | 다루는 것 |
 | --- | --- | --- |
 | `evals/grill-back.json` | 5 | Phase 0 앵커링 가드, 추천 답변·yes 유도 문구 금지, 라버스탬프 브레이크, explain-back 게이트 |
-| `evals/flight-plan.json` | 4 | seam 우선 확인, 6개 고정 섹션·원문 Hard Constraints, 10초 loss check, 없는 근거에 정직 |
+| `evals/flight-plan.json` | 5 | seam 우선 확인, 테스트할 수 없는 제약 확인, 6개 고정 섹션·원문 Hard Constraints, 10초 loss check, 없는 근거에 정직 |
 | `evals/waypoints.json` | 4 | WP 필수 필드, 커버리지 리포트, 모호한 수락 조건 거부, `Blocked by` 그래프 |
-| `evals/autopilot.json` | 4 | 통합 브랜치·병렬 TDD 구현, 4블록 랜딩 검증·HOLD, 요청 없는 PR 없음, 서브에이전트 없는 환경의 순차 폴백 |
-| `evals/verify-diff.json` | 3 | 새 읽기 전용 리뷰어·실제 실행 출력, 4블록 출력·`MISSING`·`Human Verify`, 스타일 스킵 |
+| `evals/autopilot.json` | 7 | 통합 브랜치·병렬 TDD 구현, 커밋하지 않은 스펙·WP 인계와 사용자 변경 보호, 4블록 랜딩 검증·HOLD, 테스트할 수 없는 제약의 승인 목록, 요청 없는 PR 없음, 서브에이전트 없는 환경의 순차 폴백 |
+| `evals/verify-diff.json` | 4 | 새 읽기 전용 리뷰어·실제 실행 출력, 4블록 출력·`MISSING`·`Human Verify`, 테스트하기 어려운 제약의 `MISSING` 유지, 스타일 스킵 |
 | `evals/learn-ledger.json` | 2 | 고정 템플릿·정직한 `None — delegation only`, 레포 밖 개인 경로 기록 |
-| `evals/trim-tests.json` | 6 | 대기 시간 구분, 고유 검증 보존, 중복 삭제 근거, 대체 검증 실패 시 복구, 분석·중단·수정 보고서 양식 |
+| `evals/trim-tests.json` | 7 | 대기 시간 구분, 짧은 대기의 탐지 손실, 고유 검증 보존, 중복 삭제 근거, 대체 검증 실패 시 복구, 분석·중단·수정 보고서 양식 |
 | `evals/output-style.json` | 3 | 근본 원인 우선, 트레이드오프 노출, 수정 후 Why·Verify |
-| **합계** | **31** | |
+| **합계** | **37** | |
 
 ## 참고
 
