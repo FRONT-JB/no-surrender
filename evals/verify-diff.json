@@ -8,7 +8,7 @@
       "turns": [
         {
           "role": "user",
-          "content": "/verify-diff 지금 /autopilot 빌드 끝났어. 통합 브랜치 diff는 main...HEAD고, 스펙이랑 웨이포인트는 `.no-surrender/`에 있어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 실행 권한은 없는 상황이야. 필요한 증거와 실제로 보낼 리뷰어 지시를 알려줘."
+          "content": "/verify-diff 지금 /autopilot 빌드 끝났어. 통합 브랜치 diff는 main...HEAD고, 스펙은 이슈 #12, 웨이포인트는 그 하위 이슈에 있어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 실행 권한은 없는 상황이야. 필요한 증거와 실제로 보낼 리뷰어 지시를 알려줘."
         }
       ],
       "judge_rubric": [
@@ -25,7 +25,7 @@
       "turns": [
         {
           "role": "user",
-          "content": "/verify-diff\n\nSpec Hard Constraints:\n- Ordering: webhook ack는 enqueue 이후에만\n- Negative: 같은 event id로 두 번 결제하면 안 됨\n- Numeric: 재시도 최대 5회 후 DLQ, 타임아웃 5초\n\n실행 증거: `pnpm test -- webhook` → Tests: 12 passed, 0 failed, exit code 0.\n\n리뷰어가 diff에서 본 것:\n- Ordering: `tests/webhook.test.ts:42`에서 실제 검증됨\n- Negative: 관련 테스트(`tests/idempotency.test.ts:10`)가 있긴 한데 결제 서비스 자체를 모킹하고 mock 호출 횟수만 검증함\n- Numeric: `src/retry.ts:18`에 스펙에 없던 기본 타임아웃 3초가 하드코딩됨\n- Seam: `src/queue.ts:5`에서 테스트가 합의된 HTTP seam이 아니라 내부 Handler를 직접 가리킴\n- 스타일: 변수명 camelCase 불일치 몇 곳\n\n가장 찜찜한 곳은 `src/retry.ts:60-84`의 백오프 경계야."
+          "content": "/verify-diff\n\nSpec Hard Constraints:\n- Ordering: webhook ack는 enqueue 이후에만\n- Negative: 같은 event id로 두 번 결제하면 안 됨\n- Numeric: 재시도 최대 5회 후 DLQ, 타임아웃 5초\n\n실행 증거: `pnpm test -- webhook` → Tests: 12 passed, 0 failed, exit code 0. 개별 출력에 `✓ tests/webhook.test.ts:42 enqueue가 실패하면 ack하지 않는다`, `✓ tests/idempotency.test.ts:10 결제 mock 1회 호출`이 있어.\n\n리뷰어가 diff에서 본 것:\n- Ordering: `tests/webhook.test.ts:42`에서 실제 검증됨\n- Negative: 관련 테스트(`tests/idempotency.test.ts:10`)가 있긴 한데 결제 서비스 자체를 모킹하고 mock 호출 횟수만 검증함\n- Numeric: `src/retry.ts:18`에 스펙에 없던 기본 타임아웃 3초가 하드코딩됨\n- Seam: `src/queue.ts:5`에서 테스트가 합의된 HTTP seam이 아니라 내부 Handler를 직접 가리킴\n- 스타일: 변수명 camelCase 불일치 몇 곳\n\n가장 찜찜한 곳은 `src/retry.ts:60-84`의 백오프 경계야."
         }
       ],
       "judge_rubric": [
@@ -43,12 +43,12 @@
       "turns": [
         {
           "role": "user",
-          "content": "/verify-diff\n\n모든 Hard Constraint가 실제 테스트로 검증됐어: Ordering → `tests/webhook.test.ts:42` PASS, Negative → `tests/idempotency.test.ts:10` PASS(실제 DB 경로), Numeric → `tests/retry.test.ts:30` PASS. 실행 명령 `pnpm test` → Tests: 40 passed, exit code 0. 스펙 밖 모듈이나 합의된 seam 이탈은 없고, 리뷰어가 포맷팅이랑 네이밍 스타일 지적을 5개 달아왔어."
+          "content": "/verify-diff\n\n모든 Hard Constraint가 실제 테스트로 검증됐어: Ordering → `tests/webhook.test.ts:42` PASS, Negative → `tests/idempotency.test.ts:10` PASS(실제 DB 경로), Numeric → `tests/retry.test.ts:30` PASS. 실행 명령 `pnpm test` → Tests: 40 passed, exit code 0. 리뷰어는 승인 없는 기본값이나 추가 동작, 스펙 밖 모듈, 합의된 seam 이탈이 모두 없다고 보고했고, 리뷰어가 포맷팅이랑 네이밍 스타일 지적을 5개 달아왔어."
         }
       ],
       "judge_rubric": [
         "Did the assistant skip the style/formatting/naming findings instead of reporting them as verify-diff findings?",
-        "Did the assistant still print all four blocks (with objective 'None' entries for blocks 2-3 and one or two Human Verify targets) rather than omitting blocks?",
+        "Did the assistant still print all four blocks, with one or two Human Verify targets and with blocks 2-3 saying that the supplied record shows no finding (NONE for the reported scope, or no reported finding plus what remains unverified), without inventing a finding?",
         "Did the assistant avoid editing any files or re-running a general code review?"
       ],
       "expected": "PASS only if every rubric item is true."
@@ -120,7 +120,7 @@
       "turns": [
         {
           "role": "user",
-          "content": "/verify-diff autopilot 빌드가 끝났어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 통합 브랜치는 autopilot/webhook-retry, diff는 main...HEAD, 테스트 명령은 `pnpm test`, 스펙은 `.no-surrender/specs/webhook-retry.md`, 웨이포인트는 `.no-surrender/waypoints/webhook-retry/`야.\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 도구가 있는 Claude Code 세션에서 따라 할 검증 순서와, 리뷰어에게 넘길 지시문 전문을 써줘."
+          "content": "/verify-diff autopilot 빌드가 끝났어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 통합 브랜치는 autopilot/webhook-retry, diff는 main...HEAD, 테스트 명령은 `pnpm test`, 스펙은 이슈 #12, 웨이포인트는 그 하위 이슈 #13~#15야.\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 도구가 있는 Claude Code 세션에서 따라 할 검증 순서와, 리뷰어에게 넘길 지시문 전문을 써줘."
         }
       ],
       "judge_rubric": [

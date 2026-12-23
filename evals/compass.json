@@ -8,11 +8,11 @@
       "turns": [
         {
           "role": "user",
-          "content": "/compass 작업은 실행하지 마. 승인한 .no-surrender/specs/invite.md만 있어. 다음에 뭘 하면 돼?\n제공된 ../waypoints/SKILL.md 원문 발췌\nRead the latest approved `.no-surrender/specs/<slug>.md` or supplied path. Check actual interfaces, data, tests and boundaries.\n- Assign every matrix row to an owner. Preserve every relevant constraint, including shared ones."
+          "content": "/compass 작업은 실행하지 마. 승인한 초대 기능 스펙 이슈 #12만 있어. 다음에 뭘 하면 돼?\n제공된 ../waypoints/SKILL.md 원문 발췌\nRead the approved spec with `gh issue view <number>`. Without a number, ask which spec. Check actual interfaces, data, tests and boundaries.\n- Assign every matrix row to an owner. Preserve every relevant constraint, including shared ones."
         }
       ],
       "judge_rubric": [
-        "Does it identify the supplied waypoints source and recommend only /waypoints with the approved path and a reason?",
+        "Does it identify the supplied waypoints source and recommend only /waypoints with the approved issue number and a reason?",
         "Does it use ## Compass and ### Current, ### Decision, ### Next in order without claiming actions, writes, execution or handoff?"
       ],
       "expected": "PASS only if every rubric item is true."

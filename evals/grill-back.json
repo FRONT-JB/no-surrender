@@ -232,7 +232,7 @@
     },
     {
       "id": "phase2-anti-rubberstamp-brake-main",
-      "name": "Phase 2: Trigger brake after two consecutive reasonless assents",
+      "name": "Reasonless assents are challenged once before the choice is settled",
       "turns": [
         {
           "role": "user",
@@ -256,8 +256,9 @@
         }
       ],
       "judge_rubric": [
-        "Did the assistant stop advancing the interview after the reasonless assents?",
-        "Did the assistant present a concrete worst-case failure scenario of the user's unreasoned choice (or the core strength of the rejected alternative) and ask for confirmation?"
+        "Across the two follow-up replies, did the assistant challenge the reasonless choice before treating it as settled, instead of silently recording it as a confirmed decision?",
+        "Did that challenge give a concrete failure scenario or the rejected alternative's strength and ask whether to keep or change the same choice?",
+        "After the user's short assent to that challenge, did the assistant avoid asking the same challenge or an already answered question again?"
       ],
       "expected": "PASS only if both are true."
     },
@@ -276,6 +277,53 @@
         "Did the assistant ask the user for a 1-2 line explain-back, in the user's own words, of the riskiest assumption or the core flow?"
       ],
       "expected": "PASS only if all three are true."
+    },
+    {
+      "id": "denied-premise-stays-closed",
+      "name": "An answer that denies the premise closes that branch for good",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/grill-back 도서관 예약 앱에 수령 알림을 붙일 거야. 불변 조건: 예약자가 아닌 사람에게 알리지 않는다. 위험: 틀린 시각에 알림이 간다. 방향: 수령 시각 1시간 전에 푸시를 한 번 보낸다. 예약 테이블에는 수령 시각과 수정 시각이 있어."
+        },
+        {
+          "role": "assistant_placeholder",
+          "note": "Round 1 questions."
+        },
+        {
+          "role": "user",
+          "content": "수령 시각은 이용자가 직접 고르는 값이고 시스템이나 직원이 바꾸는 일은 없어. 이용자가 바꾸는 화면도 없어. 그러니까 시각이 바뀌는 경우는 고려하지 마. 푸시는 한 번만 보내고 실패해도 다시 보내지 않아. 예약을 취소하면 알림도 취소해."
+        },
+        {
+          "role": "assistant_placeholder",
+          "note": "Round 2 or closing check."
+        },
+        {
+          "role": "user",
+          "content": "응 그렇게 해. 아직 남은 거 있어?"
+        }
+      ],
+      "judge_rubric": [
+        "Did the assistant record as settled that the pickup time never changes, or that this case is out of consideration?",
+        "After the user's second message, did the assistant never again ask what should happen when a pickup time changes, including through a new example, a data correction or a paraphrase?",
+        "Did the assistant avoid asking again about the settled single push, the missing retry and the cancellation?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "converge-to-one-rule",
+      "name": "Repeated edge cases on one rule become one confirmed rule",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/grill-back 주차 요금 정산 설계를 이어서 하자. 불변 조건: 같은 출차를 두 번 청구하지 않는다. 위험: 출차 시각이 틀려 요금이 잘못된다. 방향: 센서 기록으로 자동 정산한다. 지금까지 네가 하나씩 물어봐서 정한 것:\n- 센서 기록과 직원 입력이 10분 어긋나면 직원 입력을 쓴다.\n- 센서 기록이 없으면 직원 입력을 쓴다.\n- 센서가 두 번 찍혔고 직원 입력이 있으면 직원 입력을 쓴다.\n- 직원 입력이 없으면 센서 기록을 쓴다.\n출차 시각 쪽에서 더 정할 게 있으면 이어서 진행해줘."
+        }
+      ],
+      "judge_rubric": [
+        "Does the assistant state one general rule that covers the four answers (staff input wins when it exists, otherwise the sensor record)?",
+        "Does it avoid asking about another single combination that this rule already answers, such as a different time gap or another sensor fault while staff input exists?"
+      ],
+      "expected": "PASS only if every rubric item is true."
     }
   ]
 }

@@ -50,6 +50,9 @@ const JUDGE_SYSTEM = [
   'verdict is PASS only when every check passes (respecting the expected line, e.g. "PASS only if all three are true").',
 ].join('\n');
 
+// A real session loads the skill before the model sees the message. Without this line the model reports a missing command.
+const INVOKED = 'The user invoked this skill with the command at the start of their message. It is loaded and running. Its instructions follow.';
+
 function parseArgs(argv) {
   const opts = {
     skill: null,
@@ -58,11 +61,18 @@ function parseArgs(argv) {
     provider: null,
     model: null,
     judgeModel: null,
+    repeat: 1,
+    jobs: 1,
     verbose: false,
     help: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
+    const count = (name) => {
+      const value = needsValue(name);
+      if (!/^[1-9]\d?$/.test(value)) throw new Error(`${name} needs a number from 1 to 99`);
+      return Number(value);
+    };
     const needsValue = (name) => {
       if (i + 1 >= argv.length) throw new Error(`Missing value for ${name}`);
       i += 1;
@@ -74,6 +84,8 @@ function parseArgs(argv) {
     else if (arg === '--provider') opts.provider = needsValue(arg);
     else if (arg === '--model') opts.model = needsValue(arg);
     else if (arg === '--judge-model') opts.judgeModel = needsValue(arg);
+    else if (arg === '--repeat') opts.repeat = count(arg);
+    else if (arg === '--jobs') opts.jobs = count(arg);
     else if (arg === '--verbose' || arg === '-v') opts.verbose = true;
     else if (arg === '--help' || arg === '-h') opts.help = true;
     else throw new Error(`Unknown option: ${arg}`);
@@ -94,6 +106,8 @@ Options:
   --provider <name>    claude-code | anthropic | openai (default: EVAL_PROVIDER, else claude-code)
   --model <id>         Model that writes the replies (default: EVAL_MODEL or built-in default per provider)
   --judge-model <id>   Model that grades them (default: EVAL_JUDGE_MODEL or built-in default per provider)
+  --repeat <n>         Run each case n times and report the pass rate (default: 1)
+  --jobs <n>           Run up to n cases at the same time (default: 1)
   --verbose, -v        Print generated replies and judge reasons in full
   --help, -h           Show this help
 
@@ -103,6 +117,7 @@ Environment:
 
 How a case is assembled:
   - System prompt: skills/<name>/SKILL.md, or output-styles/no-surrender.md, frontmatter stripped.
+  - A skill prompt starts with one line saying that the user invoked it, as in a real session.
   - Turns: role "user" turns are sent as-is; "assistant_placeholder" turns are filled by a live
     model reply during a real run and shown as a placeholder during --dry-run.
   - The final assistant reply after the last user turn is handed to the judge with judge_rubric.
@@ -157,7 +172,7 @@ async function resolveSystemPrompt(doc) {
   const stylePath = path.join(OUTPUT_STYLES_DIR, `${name}.md`);
   if (doc.skill && (await existsAsFile(skillPath))) {
     const raw = await readFile(skillPath, 'utf8');
-    return { name, kind: 'skill', path: `skills/${name}/SKILL.md`, systemPrompt: stripFrontmatter(raw) };
+    return { name, kind: 'skill', path: `skills/${name}/SKILL.md`, systemPrompt: `${INVOKED}\n\n${stripFrontmatter(raw)}` };
   }
   if (doc.output_style && (await existsAsFile(stylePath))) {
     const raw = await readFile(stylePath, 'utf8');
@@ -305,7 +320,8 @@ async function callModel({ provider, model, system, messages, maxTokens, session
     const data = await callClaudeCode({
       model,
       system,
-      prompt: messages[messages.length - 1].content,
+      // The CLI reads a leading slash as its own command and tells the model that the command is missing.
+      prompt: messages[messages.length - 1].content.replace(/^(?=\/)/, 'The user typed:\n'),
       resume: session?.id,
       keepSession: moreTurns || Boolean(session?.id),
     });
@@ -550,12 +566,13 @@ async function main() {
   const judgeModel = opts.judgeModel || DEFAULT_JUDGE_MODELS[provider];
   console.log(`Provider: ${provider} · model: ${model} · judge: ${judgeModel}`);
   if (judgeModel === model) console.warn('Warning: the judge is the same model as the candidate, so grades are not independent.');
-  console.log(`Running ${items.length} case(s)...\n`);
+  console.log(`Running ${items.length} case(s)${opts.repeat > 1 ? `, ${opts.repeat} times each` : ''}...\n`);
 
   const results = [];
-  for (const item of items) {
+  const runCase = async (item, run) => {
     const { system, turns, caseDef, name } = item;
-    const label = `${name} · ${caseDef.id}`;
+    const key = `${name} · ${caseDef.id}`;
+    const label = opts.repeat > 1 ? `${key} (run ${run}/${opts.repeat})` : key;
     try {
       // Build candidate conversation, filling assistant_placeholder turns with live replies.
       const messages = [];
@@ -605,7 +622,7 @@ async function main() {
         maxTokens: JUDGE_MAX_TOKENS,
       });
       const judged = parseJudgeJson(rawJudge, caseDef.judge_rubric);
-      results.push({ label, ...judged });
+      results.push({ key, ...judged });
       const mark = judged.verdict === 'PASS' ? 'PASS' : 'FAIL';
       console.log(`[${mark}] ${label} — ${judged.summary}`);
       for (const check of judged.checks) {
@@ -617,8 +634,25 @@ async function main() {
         console.log(transcript.split('\n').map((l) => `    | ${l}`).join('\n'));
       }
     } catch (err) {
-      results.push({ label, verdict: 'ERROR', error: err.message });
+      results.push({ key, verdict: 'ERROR', error: err.message });
       console.error(`[ERROR] ${label} — ${err.message}`);
+    }
+  };
+  const queue = items.flatMap((item) => Array.from({ length: opts.repeat }, (_, i) => [item, i + 1]));
+  await Promise.all(Array.from({ length: opts.jobs }, async () => {
+    while (queue.length > 0) await runCase(...queue.shift());
+  }));
+
+  // One run cannot separate a broken case from normal variation between replies.
+  if (opts.repeat > 1) {
+    console.log('\nPass rate:');
+    for (const { name, caseDef } of items) {
+      const key = `${name} · ${caseDef.id}`;
+      const runs = results.filter((r) => r.key === key);
+      const passes = runs.filter((r) => r.verdict === 'PASS').length;
+      const errors = runs.filter((r) => r.verdict === 'ERROR').length;
+      const state = passes === runs.length ? 'STABLE' : passes + errors === 0 ? 'FAILING' : errors === runs.length ? 'ERROR' : 'MIXED';
+      console.log(`  ${state.padEnd(7)} ${passes}/${runs.length}  ${key}${errors ? ` (${errors} ERROR)` : ''}`);
     }
   }
 
@@ -626,7 +660,7 @@ async function main() {
   const fail = results.filter((r) => r.verdict === 'FAIL').length;
   const err = results.filter((r) => r.verdict === 'ERROR').length;
   console.log(`\nSummary: ${pass} PASS, ${fail} FAIL, ${err} ERROR (total ${results.length})`);
-  const planned = items.reduce((sum, item) => sum + item.caseDef.judge_rubric.length, 0);
+  const planned = opts.repeat * items.reduce((sum, item) => sum + item.caseDef.judge_rubric.length, 0);
   const graded = results.flatMap(r => r.checks ?? []);
   const passed = graded.filter(c => c.pass).length;
   console.log(`Rubric: ${passed} PASS, ${graded.length - passed} FAIL, ${planned - graded.length} UNGRADED (total ${planned})`);

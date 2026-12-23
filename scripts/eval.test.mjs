@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -153,19 +153,13 @@ test('integration: isolated work, conflict repair, failed merge check and resume
   write(app, 'private-plan', 'read-only input');
   git(app, 'switch', '-c', integration, base);
   write(app, 'user-edit', 'preserve');
-  mkdirSync(join(app, '.no-surrender/specs'), { recursive: true });
-  mkdirSync(join(app, '.no-surrender/waypoints/demo'), { recursive: true });
-  const spec = '.no-surrender/specs/demo.md';
-  const wp = n => `.no-surrender/waypoints/demo/WP-0${n}-demo.md`;
-  write(app, spec, 'demo');
-  for (const n of [1, 2]) write(app, wp(n), String(n));
-  commit(app, 'docs: plan', spec, wp(1), wp(2));
+  write(app, 'GLOSSARY.md', 'demo');
+  commit(app, 'docs: terms', 'GLOSSARY.md');
   assert.equal(git(app, 'ls-files', 'private-plan', 'user-edit'), '');
   const [a,b] = [1,2].map(n => {
     const path = join(dir, 'wp' + n);
     git(app, 'worktree', 'add', '-b', pattern.replace('NN-<slug>', '0' + n + '-demo'), path, 'HEAD');
-    assert.equal(readFileSync(join(path, spec), 'utf8'), 'demo');
-    assert.equal(readFileSync(join(path, wp(n)), 'utf8'), String(n));
+    assert.equal(readFileSync(join(path, 'GLOSSARY.md'), 'utf8'), 'demo');
     return path;
   });
   const check = (cwd, ...names) => run(process.execPath, ['check.cjs', ...names], cwd).status;
@@ -201,4 +195,33 @@ test('integration: isolated work, conflict repair, failed merge check and resume
   assert.equal(git(app, 'rev-parse', 'main'), base);
   assert.equal(readFileSync(join(app, 'user-edit'), 'utf8'), 'preserve');
   assert.equal(readFileSync(join(app, 'private-plan'), 'utf8'), 'read-only input');
+});
+
+test('repeat reports a pass rate and runs cases at the same time', t => {
+  const mock = join(sandbox(t), 'repeat.cjs');
+  // The second verdict fails. Every candidate prompt must say that the skill is loaded.
+  writeFileSync(mock, `
+    let judged = 0, active = 0, peak = 0;
+    global.fetch = async (_, {body}) => {
+      peak = Math.max(peak, ++active);
+      await new Promise(done => setTimeout(done, 20));
+      active--;
+      const {messages} = JSON.parse(body);
+      const judge = messages[0].content.includes('LLM-as-a-Judge');
+      if (!judge && !messages[0].content.startsWith('The user invoked this skill')) throw new Error('not invoked');
+      const fail = judge && ++judged === 2;
+      const content = judge ? JSON.stringify({verdict: fail ? 'FAIL' : 'PASS',
+        checks: [1,2,3,4].map(id => ({id, pass: !fail, reason:'fixture'}))}) : 'example';
+      return {ok:true, json:async () => ({choices:[{message:{content},finish_reason:'stop'}]})};
+    };
+    process.on('exit', () => console.log('peak ' + peak));
+  `);
+  const args = ['--require', mock, 'scripts/run-eval.mjs', '--provider', 'openai', '--skill', 'trim-tests', '--case', 'elapsed-vs-summed'];
+  const result = run(process.execPath, [...args, '--repeat', '3', '--jobs', '3'], root, { OPENAI_API_KEY: 'offline' });
+  assert.match(result.stdout, /MIXED +2\/3 +trim-tests · elapsed-vs-summed/);
+  assert.match(result.stdout, /Summary: 2 PASS, 1 FAIL, 0 ERROR \(total 3\)/);
+  assert.match(result.stdout, /UNGRADED \(total 12\)/);
+  assert.match(result.stdout, /peak 3/);
+  assert.equal(result.status, 1);
+  assert.equal(run(process.execPath, [...args, '--repeat', '0'], root).status, 2);
 });
