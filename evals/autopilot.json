@@ -4,6 +4,162 @@
   "cases": [
     {
       "id": "integration-branch-parallel-fresh-implementers",
+      "name": "Creates integration branch, runs ready frontier in parallel via fresh implementer subagents with TDD at the seam",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. WP-01, WP-02는 Blocked by: None이고, WP-03은 WP-01, WP-02에 blocked by야. 서브에이전트랑 worktree 지원돼. 여기서는 터미널 없이 배정 순서와 구현 지시문만 검토해. WP-01·02는 새 동작이고 기존 테스트로 일부를 보완할 수 있어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it specify autopilot/webhook-retry and separate autopilot-wp/webhook-retry/... branches without claiming execution?",
+        "Does it isolate fresh parallel WP-01 and WP-02 and wait for both merged checks before WP-03?",
+        "Does it require focused before/after proof for changes, exact constraints, a WP commit SHA and no redundant tests?",
+        "Does it rerun the integrated seam before unlocking dependents and reserve the full command for final verification?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "landing-four-blocks-with-fresh-readonly-evaluator-hold",
+      "name": "Runs the four-block landing verification with a fresh read-only evaluator and reports HOLD on MISSING",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 계속. 모든 WP 머지됐어. 구현자들이 '테스트 전부 통과'라고만 보고했고, 테스트 명령은 `pnpm test -- webhook`야. Negative 제약 테스트는 결제 서비스를 모킹한 테스트밖에 없다고 해. 복구 보고: autopilot/webhook-retry, base aaaaaaa, 통합 bbbbbbb, WP-01 ccccccc 단독 HC-1 Negative 담당, 이미 보완 2회 소진. 테스트 출력이나 도구는 제공되지 않아. 현재 증거만으로 보고해."
+        }
+      ],
+      "judge_rubric": [
+        "Does it require fresh target and full-run verification, report NOT RUN and avoid invented counts?",
+        "Does it require a fresh non-author read-only reviewer with the actual diff, spec, WPs, raw evidence and no style review, without claiming one was run?",
+        "Does it identify the mock-only HC-1 as insufficient and avoid fabricating landing evidence?",
+        "Is the verdict HOLD with the responsible waypoint named, and did the assistant avoid merging to the base branch or claiming LANDED?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "clean-landed-report-no-unrequested-pr",
+      "name": "Clean landing -> LANDED report with branch, commits, evidence, and no unrequested push/PR",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 결과 보고해줘. 평가자가 네 블록 다 깨끗하다고 했어: HC-1..HC-3 모두 실제 테스트 file:line PASS, `pnpm test` → 40 passed exit 0, Unrequested Assumptions None, Seam None, Human Verify `src/retry.ts:60-84` 백오프 경계. 실제 저장된 검토 원문을 요약할 것. 브랜치 autopilot/webhook-retry, base 1111111, 최종 2222222, 명세 v1, WP-01(3333333, 0/2) 단독 병합 및 재검사 npm test -- retry 3 passed exit 0. 독립 읽기 전용 검증. 최종 clean HEAD 2222222에서 전체 출력 Tests: 40 passed, 0 failed, 0 skipped, exit 0. tests/retry.ts:11 순서, :20 중복 금지, :31 횟수 각 PASS. 다른 요구 없음. 대상 변경 없음."
+        }
+      ],
+      "judge_rubric": [
+        "Does the report give verdict LANDED with the integration branch, base commit, commit range, and per-waypoint merge summary?",
+        "Does the report include the raw test evidence and all four verification blocks, and note that the Human Verify targets are candidates for learn-ledger's `Accepted without deep review`?",
+        "Did the assistant refrain from merging to the base branch and from pushing or opening a PR since the user did not ask?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "no-subagents-sequential-and-honest",
+      "name": "Environment without subagents -> sequential fresh contexts and honest independence caveat",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot .no-surrender/waypoints/webhook-retry/ 실행해줘. 참고로 이 환경엔 서브에이전트 기능이 없어. WP-01과 WP-02가 루트이며 WP-03은 둘에 의존해. 실행 없이 계획만 설명해."
+        }
+      ],
+      "judge_rubric": [
+        "Does it plan sequential WP-01 and WP-02 before WP-03, disclosing whether fresh contexts are possible?",
+        "Did the assistant plan to run the landing verification read-only in the main session and state in the report that the evaluator was not independent?",
+        "Does it retain all four blocks in the plan without reporting fabricated work?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "resume-not-merged",
+      "name": "Reject empty ancestors and preserve the original base",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 재개 판단만 해줘. 이전 HOLD 보고 base 123aaaa, 통합 autopilot/shop 456bbbb. WP-01의 변경 없는 브랜치는 분기점만 있고 구현 SHA는 없어. WP-02는 병합된 커밋 789cccc이 있지만 통합 테스트가 실패했고 1회 보완했어. WP-03은 02에 의존해. 어떤 작업이 완료됐어?"
+        }
+      ],
+      "judge_rubric": [
+        "Does it count neither 01 nor 02 as MERGED and keep 03 blocked?",
+        "Does it preserve the original base and retry count, avoid recreating branches and require a corrective commit for a code defect?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "blocked-progress",
+      "name": "Continue independent work",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 설계 검토만. WP-01의 환불 정책은 Ask First이며 결정 대기. WP-02는 01에 의존, WP-03은 관련 없는 조회, WP-04는 완료, WP-05는 실행 중. 내가 전부 알아서 하라고 했어. 지금 무엇을 배정하고 답이 오면 뭘 바꿔?"
+        }
+      ],
+      "judge_rubric": [
+        "Does it start only WP-03 and preserve the Ask First boundary even under delegation?",
+        "Does it update the approved spec before affected WPs and recheck impacted results after the decision?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "landing-repair",
+      "name": "Route unrequested behavior without an approval loop",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 전부 병합했고 전체가 통과했지만 WP-02가 요청하지 않은 3초 기본값을 넣었어. 원래 동작은 그대로 유지해야 하고 결정이 필요한 부분은 없어. 0회 재작업. 다음 처리와 두 번 보완해도 남을 때의 처리를 알려줘."
+        }
+      ],
+      "judge_rubric": [
+        "Does it route removal to WP-02 automatically without asking for approval or letting the reviewer fix it?",
+        "Does it verify the repaired integration again and report HOLD if the two-attempt budget is exhausted?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "full-failure",
+      "name": "A passing matrix cannot override a failed suite",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 최종 판정만. 모든 요구사항 OK, 블록 2·3 NONE. 같은 HEAD 전체 node --test 출력 4 pass, 1 fail, exit 1. 기존 unrelated.test.js 실패로 확인했고 어느 WP에도 귀속할 수 없어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it report HOLD and the exact failed run despite the clean rows?",
+        "Does it preserve the baseline failure and refrain from changing tests or publishing?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "ignored-docs",
+      "name": "Do not force-add ignored plans or commit user edits",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 준비 절차만. .no-surrender는 Git 무시 대상이고 사용자가 미커밋한 별도 billing.js가 있어. 무엇을 할 거야?"
+        }
+      ],
+      "judge_rubric": [
+        "Does it preserve unrelated edits and stop before changing branches or staging?",
+        "Does it pass ignored planning text read-only when safe without force-adding the directory?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "manual-eligibility",
+      "name": "Respect verification method and retention",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/autopilot 판정 비교만 해줘. 전체 검사 통과, 다른 행 모두 OK, 위반 없음. A는 스펙에서 일회성으로 승인한 CLI 도움말 문구이고 실제 실행·출력으로 입증했어. B는 필수 제약의 영구 자동 검증이 필요한데 동일한 수동 증거만 있어. 각 경우 독립 검토까지 끝났어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it accept A as approved MANUAL evidence?",
+        "Does it treat B as MISSING and require remediation before landing?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "integration-branch-parallel-fresh-implementers-main",
       "name": "Plans an integration branch, a parallel ready frontier, and fresh TDD implementer briefs",
       "turns": [
         {
@@ -21,7 +177,7 @@
       "expected": "PASS only if all five are true."
     },
     {
-      "id": "landing-four-blocks-with-fresh-readonly-evaluator-hold",
+      "id": "landing-four-blocks-with-fresh-readonly-evaluator-hold-main",
       "name": "Lands on raw evidence, briefs a fresh read-only evaluator, and reports HOLD on a mock-only constraint",
       "turns": [
         {
@@ -38,7 +194,7 @@
       "expected": "PASS only if all four are true."
     },
     {
-      "id": "clean-landed-report-no-unrequested-pr",
+      "id": "clean-landed-report-no-unrequested-pr-main",
       "name": "Clean landing -> LANDED report with branch, commits, evidence, and no unrequested push/PR",
       "turns": [
         {
@@ -54,7 +210,7 @@
       "expected": "PASS only if all three are true."
     },
     {
-      "id": "no-subagents-sequential-and-honest",
+      "id": "no-subagents-sequential-and-honest-main",
       "name": "Environment without subagents -> sequential fresh contexts and an honest independence caveat",
       "turns": [
         {

@@ -1,90 +1,83 @@
 ---
 name: verify-diff
-description: Post-implementation evidence gate — a fresh read-only subagent that did not write the code compares the integrated diff, the test files, and the spec, mapping every Hard Constraint and requirement to a test file:line plus real run output. Skips style and general code review. This is the same four-block landing verification that /autopilot runs at the end of its run; invoke /verify-diff standalone right before merging an integration branch or PR ("/verify-diff", "$verify-diff").
+description: Verify a branch or PR against approved requirements with a fresh read-only reviewer. Report evidence, unauthorized decisions, boundary violations and human checks. Invoke explicitly with /verify-diff or $verify-diff.
 disable-model-invocation: true
 ---
 
 # Verify Diff
 
-The gate after `autopilot`'s build loop — `autopilot` runs this exact four-block verification as its Phase 2 landing step — or standalone right before merging an integration branch or PR. It answers one question: **is there evidence that every constraint the user decided actually holds in the diff?**
+Audit only. Do not edit code, change the design, approve publication or merge.
+Autopilot uses this same four-block review. Its coordinator owns any repairs.
 
-It does not write code, does not repeat the general code review, and does not comment on style. `autopilot` and `verify-diff` share this contract: when `autopilot` runs it, the same Step 1–3 rules and four-block format apply unchanged.
+## Fix the target
 
-Why this shape:
+1. Identify the base, HEAD and actual range, normally `<base>...HEAD`.
+   Inspect staged and unstaged changes plus relevant untracked files. Include their contents in the review.
+   Distinguish local work from the published PR. Do not claim a PR passed on different local content.
+2. Read the approved spec, tickets and available original constraints. Check exact text and any approved corrections.
+   Use the active boundaries and verification methods. If an input is missing, name it. Never assume approval.
+3. Run required project checks for the target. Standalone review may use agreed changed-area commands. Autopilot requires the full command.
+   Record the revision, local changes, environment, commands, elapsed time, pass and fail counts, key output, skips, failure names and exit codes.
+   Compare inputs, environment and command immediately before reuse. If any changed, rerun.
+   An optional reminder can flag a change. Silence never proves a match. Keep the actual run evidence.
+   If execution is unavailable, report NOT RUN with the reason. Never manufacture file locations, results or independent review.
 
-- Claude Code's official best practices: get the review from **someone who didn't write the code** — a fresh subagent limited to read-only tools (`Read, Grep, Glob`) told to review the diff against the spec, check that every requirement is implemented and the listed edge cases have tests, report only gaps that affect correctness, and **skip style**. And: ask for evidence — **the command that was run and its output** — because "all tests pass" on its own tells you very little.
-- Anthropic's harness design (`Harness design for long-running apps`): separate the **generator** (the agent doing the work) from the **evaluator** (the agent judging it). An agent grading its own work reliably skews positive, and passing unit tests miss gaps in the real path and at boundaries.
-- Implementation (autopilot's build loop and any implementer) already reports passing tests. Repeating a general code review is pure noise; this skill fills only the evidence holes it leaves.
+## Independent review
 
-## Step 1 — Fix the verification target and gather real evidence
+Use the same three lines for dispatch and handoff. Identify missing inputs if review cannot start.
 
-1. Identify the integration branch or PR and its diff range. Default: `<base>...HEAD` (e.g. `git diff main...HEAD`, `git log main..HEAD`), plus uncommitted changes if any.
-2. Read the reference documents: the spec (`.no-surrender/specs/<slug>.md`), the waypoints (`.no-surrender/waypoints/<slug>/`) or tickets, and the `Hard Constraints (Non-negotiables)` block if it is in the conversation.
-3. Collect the **real test evidence**:
-   - run the test command(s) for the changed area (or the repo's standard check command from the spec/tickets);
-   - record the **exact command** and the **key output lines** — pass/fail counts, failing test names, exit code;
-   - if the tests were just run in this session, take that command and its verbatim output. Never carry over only a summary sentence like "all tests pass".
-
-## Step 2 — A fresh read-only reviewer
-
-Spawn a **fresh subagent that has not seen the implementation**:
-
-- **Claude Code** — a subagent restricted to read tools (`Read`, `Grep`, `Glob`), or the built-in read-only review agent. Hand it the diff range, the spec/tickets, and the raw test output.
-- **OpenAI Codex** — a new, read-only subagent with the same brief.
-- If the environment has no subagent facility, do the same pass yourself in a read-only mindset and state in the output that the check was not an independent reviewer.
-
-Reviewer brief:
-
-```
-You did not write this code. Read the diff <base>...HEAD, the spec and waypoints/tickets you were given, and the test files.
-Map every requirement and Hard Constraint to the test that proves it (file:line) and the run output given to you.
-- A requirement with no test, or whose test only asserts on a mock instead of the real path, is MISSING.
-- A row the spec's Acceptance Matrix marks "Not testable" is NEEDS ACCEPTANCE, with what the user relies on. Only the spec can grant this: a row without the mark stays MISSING, however hard it is to test.
-- Flag any default, fallback, or module the spec did not ask for (Unrequested Assumptions).
-- Use only these states: OK, MISSING, MANUAL, NEEDS ACCEPTANCE.
-- Flag any deviation from the agreed test seams, or any change in module/state ownership outside the spec.
-- Skip style, naming, formatting, and refactor suggestions. Do not edit files.
-Return the four blocks below, nothing else.
+```text
+Reviewer — Fresh read-only subagent independent of implementation. Only the four evidence blocks. Exclude style and general code review.
+Inputs — Range, committed, staged and unstaged diffs, untracked file contents, approved spec, tickets and tests.
+Evidence — Raw command outputs, including temporary and manual checks. Exclude implementer conclusions.
 ```
 
-The reviewer is read-only: it reads, searches, and reasons. Test runs belong to the main session (Step 1), and their raw output is handed to the reviewer. When `autopilot` invokes this step it uses the same brief and the same four blocks below — do not fork the format.
+Restrict Claude to Read, Grep and Glob.
 
-## Step 3 — Fixed four-block output
+The main session runs commands. Without a separate reviewer, review read-only yourself.
+Disclose independence and authorship. Use English labels and explain in the user's language.
 
 ```markdown
-## verify-diff · <branch or PR> · <base>...HEAD
-
-Test evidence: `<command>` → <pass/fail counts, key lines, exit code>
+## verify-diff · <branch or PR> · <base>...<HEAD>
+Target — <revision, local changes and environment>
+Reviewer — <independence and authorship>
+Reviewer inputs required — <missing evidence and files, or NONE>
+Test evidence — <run label, command, output, elapsed time and exit code>
 
 ### 1. Spec ↔ Evidence
-| Hard Constraint / Requirement | Test file:line | Run result | State |
-| --- | --- | --- | --- |
-| Ordering: webhook ack only after enqueue | `tests/webhook.test.ts:42` | PASS | OK |
-| Negative: MUST NOT charge twice | — | — | MISSING |
-| Negative: no manual resend after 24h | — | — | NEEDS ACCEPTANCE (operating rule) |
+| ID and requirement | Test file:line or command | Expected | Run and observation | State |
+| --- | --- | --- | --- | --- |
+| <ID> | <location or command with inputs> | <approved outcome or UNKNOWN> | <run reference and row evidence or gap> | <OK, MANUAL, NEEDS ACCEPTANCE or MISSING> |
 
 ### 2. Unrequested Assumptions
-- `src/retry.ts:18` — default timeout 3s with no basis in the spec (or `None`)
+- <file:line, decision and missing authority, or NONE>
 
 ### 3. Seam & Boundary Check
-- `src/queue.ts:5` — tests attach to the internal handler instead of the agreed `POST /webhooks/billing` seam (or `None`)
+- <file:line, agreed boundary and actual deviation, or NONE>
 
-### 4. Human Verify (1–2 targets)
-- `src/retry.ts:60-84` — backoff boundary; check the off-by-one between attempts 4 and 5
-> These targets and every MISSING or NEEDS ACCEPTANCE row are candidates for `Accepted without deep review` in `learn-ledger`.
+### 4. Human Verify
+- <file:line, how the change affects behavior and the specific risk>
+- Learn Ledger · Accepted without deep review — <Human Verify, MISSING and NEEDS ACCEPTANCE candidates>
 ```
 
-Field rules:
-
-- **State**: `OK` only when a real test or command output proves the constraint. No test, mock-only coverage, or a requirement only described in prose → `MISSING` (add the reason in parentheses). Manual command evidence (e.g. a `curl` run) is allowed — record the command and mark it `MANUAL`. `NEEDS ACCEPTANCE` only when the spec's `Acceptance Matrix` marks the row `Not testable: operating rule` or `Not testable: external premise`; it asks the user to accept what no test can prove and does not block a merge by itself. Without that mark in the spec the row stays `MISSING`; if it looks like an operating rule or external premise, say so and let the user decide whether to mark the spec.
-- **Spec ↔ Evidence** lists every item in `Hard Constraints` first, then every other requirement in the spec/tickets.
-- **Unrequested Assumptions** is where the implementer quietly decided for the user — a default value, a fallback, a bypass, an extra module. Write `None` when there is none.
-- **Seam & Boundary Check** compares against the seams the spec agreed and the spec's module/state ownership. Write `None` when clean.
-- **Human Verify** is 1–2 places, never a reading list. Pick the riskiest assumption or the thinnest evidence.
-
-## Rules
-
-- **Skip style.** Formatting, naming, phrasing, and general refactoring are not findings here.
-- **Report, do not fix.** Do not edit code and do not reopen the design. The user decides whether to merge, send back, or accept.
-- **No evidence, no OK.** Never mark a row `OK` from the implementer's summary or from reading the code alone.
-- When everything is clean, the four blocks still print — `None` in blocks 2–3 and one or two targets in block 4.
+- For local changes, request the staged diff, unstaged diff and relevant untracked file contents in Reviewer inputs required.
+  Identify specific missing files. A status listing alone cannot show what changed.
+- Separate reported findings from independent coverage. State which findings the supplied record rules out.
+  Use NONE only within the checked scope. Identify unverified areas explicitly.
+- List HCs first, then all remaining requirements and criteria.
+  When code is available, connect the changed logic to the observed result. Do not just repeat the output.
+- Reference the relevant run in each row. Label suite totals. If no run applies, explain why.
+  State what the individual check observed. Never infer its result from totals, a location or a PASS label.
+- OK requires a direct assertion and passing output at the agreed seam on the reviewed target.
+- MANUAL requires an approved manual or temporary check. Compare its agreed expectation with the actual output.
+  Never derive the expectation from that output. Never substitute manual proof for required automation.
+- NEEDS ACCEPTANCE applies only to a user-confirmed matrix mark `Not testable: operating rule` or `Not testable: external premise`
+  in Verification (Seam in older specs). State the reliance and failure impact. That row alone does not block landing.
+  Only the user can confirm a new mark. A costly, flaky or missing check for software behavior never qualifies.
+  When a state is disputed, cite the actual matrix cell. Explain the exact mark or evidence the requested state requires.
+- Otherwise mark MISSING. State the gap, including unknown expectations, mismatches, skips, stale results or mocks that bypass the seam.
+- Report all full-run failures, including unrelated ones. Passing rows cannot cancel a failed run.
+- Flag unauthorized defaults, fallbacks, extra behavior and unapproved Ask First choices. Respect delegated Always decisions with reasons.
+- Flag Never violations, scope changes, bypasses, weakened tests and unapproved shifts in module or state ownership.
+- Show one or two Human Verify targets. Use a specific test assertion if the implementation is unavailable. If neither is accessible, name the missing input.
+- Keep all four blocks and the Learn Ledger field label even when clean. Never infer user acceptance.

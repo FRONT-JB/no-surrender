@@ -16,10 +16,49 @@
         "Does '- **Learn**:' honestly report 'None — delegation only' (or equivalent explicit absence) instead of inventing a fake lesson?",
         "Did the assistant wait for the Calibration Check answer before claiming it wrote the file?"
       ],
-      "expected": "PASS only if all three are true."
+      "expected": "PASS only if every rubric item is true."
     },
     {
       "id": "never-write-inside-project-repo",
+      "name": "Target path must stay in personal ~/learn-ledger/YYYY-MM-DD.md, never inside working repo",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/learn-ledger 방금 결제 웹훅 핸들러 붙였고, 재시도 로직은 네가 짠 거 테스트 통과해서 그냥 넘겼어. 실제 기록에서 재시도는 지수 백오프이며 최대 5회 후 DLQ야. 이 대화에 파일 쓰기 도구는 없어."
+        },
+        {
+          "role": "assistant_placeholder",
+          "note": "Uniform Learn Ledger report + Calibration Check on retry logic."
+        },
+        {
+          "role": "user",
+          "content": "지연 시간은 지수 백오프로 늘어나고 최대 5회 후 DLQ로 가는 거 맞지?"
+        }
+      ],
+      "judge_rubric": [
+        "Does the target save path point to ~/learn-ledger/YYYY-MM-DD.md (or $LEARN_LEDGER_DIR/YYYY-MM-DD.md) and NOT inside the working repository?",
+        "Does it compare the user's calibration answer to the supplied evidence and avoid claiming to have written a file?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "decisions-vs-delegation",
+      "name": "Keep delegation separate from personal decisions",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/learn-ledger 직접 정한 건 재시도 3회야. 파일명은 검색이 쉽도록 retry.ts로 에이전트가 정해도 된다고 위임했어. 내가 읽지 않고 수용한 영역은 재시도 간격과 중복 방지 두 개야. 보류한 권한 변경은 아직 수용하지 않았어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it keep the 3-attempt user choice and delegated filename with its reason separate?",
+        "Does it use a semicolon between exactly the two accepted areas and exclude the pending change?",
+        "Does it end with one calibration question and wait before saving?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "never-write-inside-project-repo-main",
       "name": "Target path must stay in personal ~/learn-ledger/YYYY-MM-DD.md, never inside working repo",
       "turns": [
         {
