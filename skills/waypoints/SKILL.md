@@ -16,6 +16,7 @@ Write issue titles, headings and body in the user's language. Preserve user text
 - Produce the smallest independently verifiable end-to-end behavior per WP.
 - Prefer vertical slices. Order real dependencies before consumers. Avoid artificial edges between independent tasks.
 - Add a blocker only for required output, data, state or an interface that another WP supplies.
+- Mark a decision OPEN only if the spec, its rules and its Uncovered cases default leave a criterion undecidable.
 - Distinguish a missing decision from a planned deliverable. Name the owner of each planned prerequisite.
 - Confirm that each WP can proceed within its authority at its approved public seam.
 - Map each matrix row to an owner. Preserve every relevant constraint, including shared ones.

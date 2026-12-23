@@ -70,6 +70,7 @@ the source tokens `User`, `assumed` and `Delegated`, and the two `Not testable` 
 - Ask First — <actions requiring specific approval>
 - Never — <prohibited actions>
 - Out of Scope — <excluded work>
+- Uncovered cases — <default when the spec is silent>
 
 ## 5. Verification
 | ID | Seam | Method | Evidence | Retention |
@@ -85,6 +86,9 @@ the source tokens `User`, `assumed` and `Delegated`, and the two `Not testable` 
 
 Use `None` for empty constraint categories without assigning an ID. Assign one HC ID per actual constraint.
 Copy the text after each category label exactly, in the language the user used. Never soften, reorder or merge constraints.
+Write each calculation or state rule as one general sentence. State which input wins when two disagree. Examples do not replace the rule.
+Fill Uncovered cases from the user's words. If the user gave no default, propose "keep the current behavior and report the case".
+Confirm it with the seams. It never overrides Ask First or Never.
 Mark unreasoned user choices `assumed`. Identify delegated decisions and their reasons. Bare delegation cannot authorize Ask First or Never.
 Apply corrections only to the affected scope. Do not resurrect superseded values.
 For a user-confirmed exception only, put `Not testable: operating rule` or `Not testable: external premise`

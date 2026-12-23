@@ -37,6 +37,9 @@ const USAGE = `Usage: node issues.mjs <command>
   hold <WP-NN|SPEC> --reason <text>      mark work as waiting for the user
 Add --spec <number> before "--" if several specs are loaded.`;
 
+// Marks comments written by this script. They share the user's account, so the author alone cannot tell them apart.
+const HELD = '<!-- no-surrender:hold -->';
+
 const fail = message => { throw new Error(message); };
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 24);
 
@@ -158,7 +161,7 @@ function settle(cwd, repo, wp, tip) {
     wp.closedTip = tip;
   } else if (wp.state !== 'hold') {
     setState(cwd, repo, wp, 'hold', { comment: '테스트할 수 없어 사용자의 확인이 필요한 항목입니다: ' + waiting.join(', ') +
-      '\n\n확인한 뒤 본문의 체크박스를 직접 체크해 주세요.' });
+      '\n\n확인한 뒤 본문의 체크박스를 직접 체크해 주세요.\n\n' + HELD });
     wp.accepting = true;
   }
 }
@@ -220,6 +223,16 @@ function labels(cwd, all) {
   if (result.some(line => line.startsWith('FAILED'))) process.exitCode = 1;
 }
 
+// Show what was asked and what was answered since, so that a resumed run does not ask again.
+function held(cwd, repo, number, user) {
+  const { comments } = JSON.parse(gh(cwd, ['issue', 'view', String(number), '--repo', repo, '--json', 'comments']));
+  const asked = comments.findLastIndex(c => c.body.includes(HELD));
+  return [
+    'Held — ' + (asked < 0 ? 'reason not recorded' : comments[asked].body.replace(HELD, '').trim()),
+    ...comments.slice(asked + 1).map(c => (c.author.login === user ? 'Reply from the user (' : 'Comment from (') + c.author.login + ') — ' + c.body.trim()),
+  ].join('\n');
+}
+
 function load(cwd, file, number) {
   const repo = JSON.parse(gh(cwd, ['repo', 'view', '--json', 'nameWithOwner'])).nameWithOwner;
   const issue = JSON.parse(gh(cwd, ['issue', 'view', number, '--repo', repo, '--json', 'title,body,state,labels']));
@@ -227,6 +240,7 @@ function load(cwd, file, number) {
   const children = JSON.parse(gh(cwd, ['api', 'repos/' + repo + '/issues/' + number + '/sub_issues?per_page=100']));
   const failed = ensureLabels(cwd, repo, STATE_LABELS).filter(line => line.startsWith('FAILED'));
   if (failed.length) fail(failed.join('\n'));
+  const user = gh(cwd, ['api', 'user', '--jq', '.login']).trim();
   const state = item => item.state.toLowerCase() === 'closed' ? 'closed'
     : item.labels.some(l => l.name === HOLD) ? 'hold' : item.labels.some(l => l.name === PROGRESS) ? 'progress' : 'open';
 
@@ -234,6 +248,7 @@ function load(cwd, file, number) {
     const old = record.specs[number];
     const spec = { number: Number(number), slug, state: state(issue), session: null, bodyHash: hash(issue.body), wps: {} };
     const out = [`# Spec #${number} · ${slug}` + (old && old.bodyHash !== spec.bodyHash ? ' · CHANGED since the last load' : ''), issue.body];
+    if (spec.state === 'hold') out.push(held(cwd, repo, number, user));
     for (const child of children) {
       const id = child.title.match(/^WP-\d+/)?.[0];
       if (!id) continue;
@@ -245,6 +260,7 @@ function load(cwd, file, number) {
       if (!Object.keys(wp.criteria).length) fail(id + ' (#' + child.number + ') has no checkbox with an HC or R ID.');
       spec.wps[id] = wp;
       out.push(`# ${child.title} · #${child.number}` + (before && before.bodyHash !== textHash ? ' · CHANGED since the last load' : ''), body);
+      if (wp.state === 'hold') out.push(held(cwd, repo, child.number, user));
     }
     if (!Object.keys(spec.wps).length) fail('#' + number + ' has no WP sub-issues. Run waypoints first.');
     record.repo = repo;
@@ -322,7 +338,7 @@ function mark(cwd, file, number, id, state, comment) {
   locked(file, data => {
     const spec = data.specs[number];
     const target = id === 'SPEC' ? spec : waypoint(spec, id);
-    setState(cwd, data.repo, target, state, { comment });
+    setState(cwd, data.repo, target, state, { comment: comment && comment + '\n\n' + HELD });
     target.accepting = false;
     console.log(`[issues] ${id} #${target.number} ${state}`);
   });

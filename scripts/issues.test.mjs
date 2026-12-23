@@ -30,7 +30,7 @@ else if (a[0] === 'api') console.log(JSON.stringify(db.children.map(n => ({ numb
 else if (key === 'label list') console.log(JSON.stringify(db.labels.map(name => ({ name }))));
 else if (key === 'label create') { if (db.denied) { console.error('HTTP 403'); process.exit(1); } db.labels.push(a[2]); }
 else if (key === 'issue view') console.log(JSON.stringify(view(issue)));
-else if (key === 'issue comment') issue.comments.push(fs.readFileSync(0, 'utf8'));
+else if (key === 'issue comment') issue.comments.push({ author: { login: 'tester' }, body: fs.readFileSync(0, 'utf8') });
 else if (key === 'issue close') issue.state = 'closed';
 else if (key === 'issue reopen') issue.state = 'open';
 else if (key === 'issue edit') {
@@ -215,14 +215,21 @@ test('stop: blocks a missing merged check once and stays silent when nothing dif
 });
 
 test('hold: the final report and the issue must agree', t => {
-  const { ok, get, track, stop, work, merge, pass } = fixture(t);
+  const { ok, get, change, track, bash, stop, work, merge, pass } = fixture(t);
   track();
   work(1);
   const report = verdict => `## autopilot · retry · ${verdict}\nIntegration — x`;
   assert.match(stop(report('HOLD')).reason, /no issue shows it/);
   ok('hold', 'WP-01', '--reason', '재시도 간격을 정해야 함');
   assert.deepEqual(get(13).labels, [HOLD]);
-  assert.deepEqual(get(13).comments, ['재시도 간격을 정해야 함']);
+  assert.match(get(13).comments[0].body, /^재시도 간격을 정해야 함\n/);
+
+  // A resumed run sees the question and the answer. Other people only comment.
+  const say = (login, body) => change(db => db.issues[13].comments.push({ author: { login }, body }));
+  say('tester', '30초로 해줘');
+  say('other', '1분이 낫지 않나요?');
+  assert.match(ok('load', '12'), /Held — 재시도 간격을 정해야 함\nReply from the user \(tester\) — 30초로 해줘\nComment from \(other\) — 1분이/);
+  bash('node issues.mjs load 12');
   assert.deepEqual(stop(report('HOLD')), {});
   assert.match(stop(report('LANDED')).reason, /unfinished: WP-02/);
 
@@ -252,7 +259,7 @@ test('acceptance: only the user can check an exempt row', t => {
   assert.match(cmd('check', 'WP-01', 'R-1').stderr, /needs --note/);
   ok('check', 'WP-01', 'R-1', '--note', '도움말 출력 확인');
   assert.deepEqual([get(13).state, get(13).labels], ['open', [HOLD]]);
-  assert.match(get(13).comments.join('\n'), /도움말 출력 확인[\s\S]*HC-2/);
+  assert.match(get(13).comments.map(c => c.body).join('\n'), /도움말 출력 확인[\s\S]*HC-2/);
   change(db => { db.issues[13].body = db.issues[13].body.replace('[ ] HC-2', '[x] HC-2'); });
   ok('load', '12');
   assert.equal(get(13).state, 'closed');

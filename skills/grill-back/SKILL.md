@@ -58,7 +58,10 @@ Q1. <topic>
 4. Number all independent questions with settled prerequisites. Respect the requested pace.
    When permission is open, ask explicitly whether to allow or prohibit the action. Explain both trade-offs neutrally.
    Ask no dependent detail in the same question. Skip details if prohibited. Honor prior answers.
-5. Give no preferred answer, default or yes-to-accept wording. If you chose without authority, reopen that choice.
+5. Ask only about cases that the data, the code or the user's words make reachable. Do not hunt for rare combinations.
+   After two answers about the same rule, stop asking case by case. Write the simplest rule that fits every answer, including
+   its fallback, and confirm that one rule. Do not ask about a case that the rule already decides, including a smaller or larger value.
+6. Give no preferred answer, default or yes-to-accept wording. If you chose without authority, reopen that choice.
 
 **Delegation.** For a scope check, classify authority and stop. Make no choice.
 When asked to decide, choose within delegated authority. Label the decision `Delegated` and give its scope and reason.
@@ -70,15 +73,22 @@ If authority is unclear, ask only about the missing boundary.
 Classify each answer separately. In a batch, handle every unresolved choice before advancing.
 
 - A correction, supplied constraint or explicitly final decision is settled. Apply it without asking again.
+  A plain statement of what the system does or does not do is such a decision, even without a reason. Never challenge it.
+  So is an answer that denies the premise or tells you to ignore the case. Remove every question that depended on it.
+  Never bring it back with a new example.
   Flag a real conflict under Phase 1. Do not invent a conflict to justify reopening.
-- For an open design choice, challenge two consecutive reasonless assents or one unexplained selection.
+- For a choice picked from alternatives you offered, challenge two consecutive reasonless assents or one unexplained selection.
   Quote the choice. Show one concrete failure or the rejected alternative's strength.
   Ask whether to retain or revise that same choice. Do not add conditions or replace it with a new design.
   Challenge each choice only once under the same conditions.
+  A round with a challenge contains only challenges. Hold every other open question for the next round, so that a short reply has one meaning.
 
 Do not count the confirmation toward another brake. A reason resets the counter.
 A short assent confirming one named choice settles it. Mark it `assumed` if no reason was given.
-For ambiguous assent, clarify the target without dropping other pending confirmations. Delegation is distinct from confirmation.
+A short assent to a round of challenges keeps every choice named there.
+If an assent follows open questions, it answers none of them. Settle any choice it can confirm. Then ask the open questions
+with a shorter wording and say in one line what is still missing. Never repeat a settled or challenged choice.
+Delegation is distinct from confirmation.
 
 ## Phase 3 — Check assumptions and explain back
 

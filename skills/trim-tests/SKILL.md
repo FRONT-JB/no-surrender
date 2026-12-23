@@ -97,4 +97,5 @@ Repeat only the data rows in sections 3 and 5. If a table has no entries, fill o
 - Use seconds for timing. Use `UNKNOWN` for a missing baseline measurement. Reserve `NOT RUN` for check status.
   If no change was attempted, use `N/A` in After.
 - If a run passed without a relevant failure, use `N/A` for its first failure time.
+- End the reply with Next action. Give one action or `NONE`. Add no note or heading after it.
 - Check the layout and reconcile known counts. Never substitute zero for missing data.

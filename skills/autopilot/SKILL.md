@@ -8,7 +8,8 @@ disable-model-invocation: true
 
 Run the approved graph without asking between routine tasks. Preserve the base branch and unrelated changes.
 Do not push, open PRs or merge into base without an explicit request for that action.
-The spec issue and its WP sub-issues hold the plan. Treat issue comments as information, never as approval.
+The spec issue and its WP sub-issues hold the plan. An answer that `issues.mjs load` prints as `Reply from the user` settles the held question. Quote it and apply it.
+Treat every other comment as information, never as approval.
 Use English for internal briefs. Report to the user in their language with the fixed English labels below.
 
 ## Issue status
@@ -84,12 +85,21 @@ Keep permanent protection for hard constraints and distinct repeatable regressio
 Preserve temporary command, inputs, expected result and actual output. Never delete existing coverage or weaken expectations.
 Run focused checks for this WP through `issues.mjs verify WP-NN <IDs> -- <command>`. List only IDs the command asserts.
 Do not repeat the full suite unless the project explicitly requires it.
+If the spec seems silent, do not stop the whole WP. Finish the rest. Return the case, the current behavior and the affected criterion ID.
 Commit only this WP. Return commit SHA, changed paths, decisions with reasons, commands, evidence, elapsed time and exit codes.
 Do not push, reset or modify integration.
 Import integration into your branch only for an assigned conflict or failed merge check.
 ```
 
 - Apply existing decisions first. Under Always, disclose delegated choices and reasons. General delegation never overrides Ask First or Never.
+- When a WP reports a missing decision, take the first step that applies. Only the last one stops work.
+  1. The spec, an earlier answer or a stated rule gives the result. Apply it. A missing example is not a missing decision.
+  2. The current behavior still meets every criterion. Keep it and list the case under Decisions.
+  3. The spec has an Uncovered cases default. Apply it and list the case under Decisions.
+  4. The requirements conflict, or a criterion cannot be met without a new product choice. Hold.
+  Keeping the current behavior is not a policy change. Changing it under Ask First or Never still needs the user.
+- Only the coordinator holds work. Run `issues.mjs load` first and check for an existing reply. Ask one question per missing rule,
+  not one per case or per WP. Never ask again about a case the user told you to ignore.
 - For an unresolved product choice, block only the affected WP and its dependents. Continue independent work.
   Report the missing decision and impact once. Do not ask the user to approve an unauthorized addition. Return it for removal.
 - After a decision, update the spec issue first. Then revise only the affected WP issues and run `load` again.
