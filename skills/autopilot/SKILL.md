@@ -21,6 +21,7 @@ Call it as `node <skill folder>/scripts/issues.mjs`. The commands below shorten 
 | --- | --- |
 | Begin or resume a run | `issues.mjs load <spec>` |
 | Dispatch a WP, or resume one on hold | `issues.mjs start WP-NN` |
+| Resume a spec on hold, after its answer is applied | `issues.mjs start SPEC` |
 | Run any seam or criterion check | `issues.mjs verify WP-NN HC-1,R-2 -- <command>` |
 | Record approved MANUAL evidence after the merge | `issues.mjs check WP-NN R-4 --note "<command, expected and actual output>"` |
 | Need a user decision, or out of attempts | `issues.mjs hold WP-NN --reason "<the decision needed>"` |
@@ -92,12 +93,13 @@ Import integration into your branch only for an assigned conflict or failed merg
 ```
 
 - Apply existing decisions first. Under Always, disclose delegated choices and reasons. General delegation never overrides Ask First or Never.
-- When a WP reports a missing decision, take the first step that applies. Only the last one stops work.
+- When a WP reports a missing decision, take the first step that applies and act on it. Do not hand these steps to the user.
   1. The spec, an earlier answer or a stated rule gives the result. Apply it. A missing example is not a missing decision.
-  2. The current behavior still meets every criterion. Keep it and list the case under Decisions.
-  3. The spec has an Uncovered cases default. Apply it and list the case under Decisions.
-  4. The requirements conflict, or a criterion cannot be met without a new product choice. Hold.
-  Keeping the current behavior is not a policy change. Changing it under Ask First or Never still needs the user.
+  2. Existing behavior already covers the case and still meets every criterion. Keep it and list the case under Decisions.
+     This is not a policy change. New behavior with no value yet does not fit here.
+  3. The missing choice falls under Ask First or Never. Hold now. No default or general delegation can decide it.
+  4. The spec has an Uncovered cases default. Apply it and list the case under Decisions.
+  5. The requirements conflict, or a criterion cannot be met without a new product choice. Hold.
 - Only the coordinator holds work. Run `issues.mjs load` first and check for an existing reply. Ask one question per missing rule,
   not one per case or per WP. Never ask again about a case the user told you to ignore.
 - For an unresolved product choice, block only the affected WP and its dependents. Continue independent work.

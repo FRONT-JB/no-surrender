@@ -196,6 +196,7 @@ function problems(cwd, spec, report) {
   }
   const open = wps.filter(([, wp]) => !['closed', 'hold'].includes(wp.state)).map(([id]) => id);
   if (verdict === 'LANDED' && open.length) list.push('The report says LANDED, but these issues are unfinished: ' + open.join(', ') + '.');
+  if (verdict === 'LANDED' && spec.state === 'hold') list.push('The report says LANDED, but the spec issue is still on hold. Run issues.mjs start SPEC once its question is settled.');
   return list;
 }
 
@@ -265,8 +266,6 @@ function load(cwd, file, number) {
     if (!Object.keys(spec.wps).length) fail('#' + number + ' has no WP sub-issues. Run waypoints first.');
     record.repo = repo;
     record.specs[number] = spec;
-    // Loading resumes the spec. Individual waypoints stay on hold until "start".
-    if (spec.state === 'hold') setState(cwd, repo, spec, 'open');
     const branches = tips(cwd, spec);
     for (const [id, wp] of Object.entries(spec.wps)) settle(cwd, repo, wp, branches[id]);
     console.log(out.join('\n\n') + '\n\n# Status\n' + status(spec));

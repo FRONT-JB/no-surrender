@@ -244,7 +244,12 @@ test('hold: the final report and the issue must agree', t => {
 
   ok('hold', 'SPEC', '--reason', '기존 테스트 실패');
   assert.deepEqual(get(12).labels, [HOLD]);
-  ok('load', '12');
+  // An interrupted session must not lose the answer. Only "start SPEC" ends the hold.
+  change(db => db.issues[12].comments.push({ author: { login: 'tester' }, body: '중단해줘' }));
+  for (let i = 0; i < 2; i++) assert.match(ok('load', '12'), /Held — 기존 테스트 실패\nReply from the user \(tester\) — 중단해줘/);
+  bash('node issues.mjs load 12');
+  assert.match(stop(report('LANDED')).reason, /spec issue is still on hold/);
+  ok('start', 'SPEC');
   assert.deepEqual(get(12).labels, []);
 });
 
