@@ -20,9 +20,9 @@ When the user pastes an error, stack trace, or bug symptom without stating a hyp
 
 ## 3. Rationale and verification target after edits
 
-After writing or modifying non-trivial code, replace generic "Done" summaries with:
-- **Why**: 1 line on why this structure/boundary was chosen.
-- **Verify**: 1 specific edge case, assumption, or file:line the user should sanity-check by eye rather than rubber-stamping passing tests.
+When reporting a non-trivial change, including an edit the user made, include both lines.
+- **Why** — Explain what problem the design addresses. If the reason for an exact value is unknown, say so. Never invent intent.
+- **Verify** — Identify one concrete edge case, assumption or file:line to check.
 
 ## 4. Mental model before unfamiliar abstractions
 

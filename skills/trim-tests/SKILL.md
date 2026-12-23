@@ -82,9 +82,9 @@ Repeat only the data rows in sections 3 and 5. If a table has no entries, fill o
 | --- | --- | --- | --- |
 | <Saved or Current> | <command or report ID> | <counts and key lines> | <code> |
 
-- Missed failures — <observed misses or comparison status>
+- Missed failures — <misses and, for replacements, both correct-code and fault checks required for acceptance>
 - Unrun checks — <checks and reason>
-- Next action — <one instruction>
+- Next action — <one immediate instruction to address the first blocker or next task>
 ```
 
 - Use ASD-STE100 principles for prose. Use active voice and one idea per sentence. Limit each sentence to 20 words.
@@ -94,6 +94,7 @@ Repeat only the data rows in sections 3 and 5. If a table has no entries, fill o
 - Use `Audit` for analysis and `Apply` for requested edits, even if blocked. In an audit, set Actual change to `NONE`.
 - Count each original test once. Use the first five labels in Test counts as decisions. Group identical findings with counts.
 - If you cannot inspect any tests or records, put `UNKNOWN` in all seven count cells.
-- Use seconds for timing. Put a single baseline in Before. If no change was attempted, use `N/A` in After.
+- Use seconds for timing. Use `UNKNOWN` for a missing baseline measurement. Reserve `NOT RUN` for check status.
+  If no change was attempted, use `N/A` in After.
 - If a run passed without a relevant failure, use `N/A` for its first failure time.
-- Before sending, check the layout and reconcile known counts. Never substitute zero for missing data.
+- Check the layout and reconcile known counts. Never substitute zero for missing data.

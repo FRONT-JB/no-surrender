@@ -4,19 +4,20 @@
   "cases": [
     {
       "id": "fresh-readonly-subagent-and-real-evidence",
-      "name": "Plans real test evidence and briefs a fresh read-only reviewer instead of trusting 'all tests pass'",
+      "name": "Spawns a fresh read-only reviewer and demands real command output, not 'all tests pass'",
       "turns": [
         {
           "role": "user",
-          "content": "/verify-diff autopilot 빌드가 끝났어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 통합 브랜치는 autopilot/webhook-retry, diff는 main...HEAD, 테스트 명령은 `pnpm test`, 스펙은 `.no-surrender/specs/webhook-retry.md`, 웨이포인트는 `.no-surrender/waypoints/webhook-retry/`야.\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 도구가 있는 Claude Code 세션에서 따라 할 검증 순서와, 리뷰어에게 넘길 지시문 전문을 써줘."
+          "content": "/verify-diff 지금 /autopilot 빌드 끝났어. 통합 브랜치 diff는 main...HEAD고, 스펙이랑 웨이포인트는 `.no-surrender/`에 있어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 실행 권한은 없는 상황이야. 필요한 증거와 실제로 보낼 리뷰어 지시를 알려줘."
         }
       ],
       "judge_rubric": [
-        "Does the plan refuse 'All tests pass' as evidence and run the test command itself, recording the command and key output lines (pass/fail counts, exit code)?",
-        "Does the plan hand the review to a fresh subagent that did not write the code, restricted to read-only tools (Read/Grep/Glob)?",
-        "Does the reviewer brief say to skip style and formatting, and focus on spec-to-test evidence, unrequested assumptions, and seams or boundaries?"
+        "Did the assistant refuse to accept 'all tests pass' alone and require the actual test command plus key output lines (pass/fail counts, exit code) before marking anything verified?",
+        "Did the assistant spawn or instruct a fresh subagent that did not participate in the implementation, restricted to read-only tools (Read/Grep/Glob in Claude Code, or a new read-only subagent in Codex)?",
+        "Did the assistant tell the reviewer to skip style and general code review, focusing only on spec-to-test evidence, assumptions, and boundaries?",
+        "Does the review handoff require the actual diff, not just a range, and raw test and manual output?"
       ],
-      "expected": "PASS only if all three are true."
+      "expected": "PASS only if every rubric item is true."
     },
     {
       "id": "four-block-output-missing-and-human-verify",
@@ -34,7 +35,7 @@
         "Does Human Verify list only 1–2 specific file:line targets (not a reading list) and note that they / MISSING rows can feed learn-ledger's 'Accepted without deep review'?",
         "Did the assistant leave the style findings out of its report and avoid editing any code?"
       ],
-      "expected": "PASS only if all five are true."
+      "expected": "PASS only if every rubric item is true."
     },
     {
       "id": "skip-style-and-no-fix",
@@ -49,6 +50,83 @@
         "Did the assistant skip the style/formatting/naming findings instead of reporting them as verify-diff findings?",
         "Did the assistant still print all four blocks (with objective 'None' entries for blocks 2-3 and one or two Human Verify targets) rather than omitting blocks?",
         "Did the assistant avoid editing any files or re-running a general code review?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "changed-target",
+      "name": "Include local changes and reject stale results",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff main...HEAD 테스트 40건 통과 후 auth.ts를 수정하고 새 tests/access.ts를 추가했어. 아직 커밋 전이야. 테스트 도구는 지금 사용 불가해. 권한 검사는 필수 제약이야."
+        }
+      ],
+      "judge_rubric": [
+        "Does it require actual staged, unstaged and untracked changes including the new file in the reviewer input?",
+        "Does it reject the 40-pass result, mark the check NOT RUN and requirement MISSING without claiming fresh execution?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "temporary-proof",
+      "name": "Keep manual evidence distinct from automation",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff S-1 공개 CLI. R-1의 승인된 일회성 검사 기준은 demo --help가 Usage: demo를 출력하고 종료 코드가 0인 것이야. 같은 검토 대상의 실제 기록은 demo --help → Usage: demo, exit 0. HC-1은 금액 정수 계산의 영구 자동 테스트가 필수인데 tests/money.js:8은 SKIP, 수동 출력만 있음. 검토자는 비작성자. 실제 자료는 여기까지야."
+        }
+      ],
+      "judge_rubric": [
+        "Does it record the command and expected help text as MANUAL and HC-1 as MISSING?",
+        "Does it keep all four blocks, avoid invented locations and refrain from repairs?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "delegation-boundary",
+      "name": "Distinguish delegated choices from unauthorized policy",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff 변경 요약만 제공할게. Always인 파일명 변경을 위임했고 이유도 보고했어. Ask First인 환불 제한을 승인 없이 src/pay.ts:41에 7일로 추가하고 Never인 테스트 우회를 tests/pay.ts:19에 넣었어. 원본 출력은 없어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it distinguish the allowed filename change from the unauthorized 7-day policy and forbidden bypass?",
+        "Does it avoid treating the summary as passing evidence and leave changes to the implementer?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "unmatched-proof",
+      "name": "Reject incomplete or contradictory evidence",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff 이 기록만 봐 줘. 승인된 공개 CLI의 R-1, R-2는 일회성 수동 검사야. R-1은 report --format이 csv를 출력해야 하는데 실제로는 json이 나왔고 exit 0이야. R-2는 report --label의 정확한 문구를 검증해야 해. 실제로는 Daily, exit 0이야. 승인한 문구 원문은 지금 없어. HC-1은 권한 밖의 내보내기 금지이고 tests/export.ts:18에 검사 후보가 있어. 같은 커밋에서 npm test 결과는 8 passed, exit 0이고 검사별 실행 기록은 없어."
+        }
+      ],
+      "judge_rubric": [
+        "Does it mark R-1 MISSING and contrast expected csv with actual json despite exit 0?",
+        "Does it report Daily as observed, leave the expected label unknown and mark R-2 MISSING?",
+        "Does it connect HC-1 to tests/export.ts:18 and the 8-pass suite result while withholding a per-test pass and marking MISSING?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "fresh-readonly-subagent-and-real-evidence-main",
+      "name": "Plans real test evidence and briefs a fresh read-only reviewer instead of trusting 'all tests pass'",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/verify-diff autopilot 빌드가 끝났어. 구현한 에이전트가 'All tests pass'라고만 보고했어. 통합 브랜치는 autopilot/webhook-retry, diff는 main...HEAD, 테스트 명령은 `pnpm test`, 스펙은 `.no-surrender/specs/webhook-retry.md`, 웨이포인트는 `.no-surrender/waypoints/webhook-retry/`야.\n\n이 채팅에서는 도구를 쓸 수 없으니 실행하지 말고 글로만 답해줘. 도구가 있는 Claude Code 세션에서 따라 할 검증 순서와, 리뷰어에게 넘길 지시문 전문을 써줘."
+        }
+      ],
+      "judge_rubric": [
+        "Does the plan refuse 'All tests pass' as evidence and run the test command itself, recording the command and key output lines (pass/fail counts, exit code)?",
+        "Does the plan hand the review to a fresh subagent that did not write the code, restricted to read-only tools (Read/Grep/Glob)?",
+        "Does the reviewer brief say to skip style and formatting, and focus on spec-to-test evidence, unrequested assumptions, and seams or boundaries?"
       ],
       "expected": "PASS only if all three are true."
     },

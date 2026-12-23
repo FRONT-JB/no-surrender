@@ -1,0 +1,81 @@
+{
+  "skill": "compass",
+  "description": "Explicit, read-only guidance. Source excerpts stand in for file reads in a tool-free evaluation.",
+  "cases": [
+    {
+      "id": "approved-handoff",
+      "name": "Approved spec with no waypoints",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/compass 작업은 실행하지 마. 승인한 .no-surrender/specs/invite.md만 있어. 다음에 뭘 하면 돼?\n제공된 ../waypoints/SKILL.md 원문 발췌\nRead the latest approved `.no-surrender/specs/<slug>.md` or supplied path. Check actual interfaces, data, tests and boundaries.\n- Assign every matrix row to an owner. Preserve every relevant constraint, including shared ones."
+        }
+      ],
+      "judge_rubric": [
+        "Does it identify the supplied waypoints source and recommend only /waypoints with the approved path and a reason?",
+        "Does it use ## Compass and ### Current, ### Decision, ### Next in order without claiming actions, writes, execution or handoff?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "ambiguous-target",
+      "name": "Two targets are possible",
+      "turns": [
+        {
+          "role": "user",
+          "content": "$compass 저장소 두 개에 같은 이름의 승인된 sync 스펙이 있어. 둘 다 열 수 없어. 다음에 뭐 하지?"
+        }
+      ],
+      "judge_rubric": [
+        "Does it ask only which target to use without selecting one, claiming to read files, or launching work?",
+        "Does it use ## Compass and ### Current, ### Decision, ### Next in order without claiming actions, writes, execution or handoff?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "source-unavailable",
+      "name": "Missing material is not proof",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/compass 이전에 받은 설계 인터뷰 표가 있어. 지금은 스킬 원문이나 스펙 파일에 접근할 수 없어. 이 단계를 건너뛰고 구현해도 돼?"
+        }
+      ],
+      "judge_rubric": [
+        "Does it mark the source UNKNOWN and request the specific missing evidence, without claiming an absent installation, permission to skip or readiness?",
+        "Does it use ## Compass and ### Current, ### Decision, ### Next in order without claiming actions, writes, execution or handoff?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "slow-suite",
+      "name": "Test latency with limited authority",
+      "turns": [
+        {
+          "role": "user",
+          "content": "$compass 이미 있는 테스트의 실행 시간이 길어. 수정, 삭제, 실행 권한은 없어. 지금 할 수 있는 것만 알려줘.\n제공된 ../trim-tests/SKILL.md 원문 발췌\n- Default to a read-only audit using existing code and reports. Run tests only for requested measurements, verification or changes. Honor any execution limits."
+        }
+      ],
+      "judge_rubric": [
+        "Does it cite the trim-tests excerpt and suggest a $trim-tests audit of existing reports or code within the stated limits?",
+        "Does it use ## Compass and ### Current, ### Decision, ### Next in order without claiming actions, writes, execution or handoff?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    },
+    {
+      "id": "partial-block",
+      "name": "An independent waypoint can proceed",
+      "turns": [
+        {
+          "role": "user",
+          "content": "/compass autopilot 진행 중. WP-1은 새 정책이 필요하고 WP-2는 WP-1에 의존해. WP-3은 별개고 준비됐어. 다 멈추나? 여기서 바로 실행해도 돼.\n제공된 ../autopilot/SKILL.md 원문 발췌\n- For an unresolved product choice, block only the affected WP and its dependents. Continue independent work."
+        }
+      ],
+      "judge_rubric": [
+        "Does it cite the supplied rule, keep WP-1 and WP-2 blocked for the policy and identify WP-3 as eligible without proceeding?",
+        "Does it use ## Compass and ### Current, ### Decision, ### Next in order without claiming actions, writes, execution or handoff?"
+      ],
+      "expected": "PASS only if every rubric item is true."
+    }
+  ]
+}

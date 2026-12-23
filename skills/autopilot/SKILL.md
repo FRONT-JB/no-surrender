@@ -1,128 +1,154 @@
 ---
 name: autopilot
-description: Run a waypoints task graph end to end — create an integration branch, dispatch ready-frontier waypoints to fresh parallel implementation subagents (TDD first at each Target Seam, worktree isolation where supported), merge them, then run the verify-diff four-block landing verification with a fresh read-only evaluator subagent. Reports LANDED or HOLD with evidence. Invoke explicitly after waypoints ("/autopilot", "$autopilot").
+description: Implement eligible waypoints on an integration branch. Verify the final target with a fresh reviewer. Repair deviations and report LANDED or HOLD. Invoke explicitly with /autopilot or $autopilot.
 disable-model-invocation: true
 ---
 
 # Autopilot
 
-Fly a `waypoints` graph from the first ready waypoint to a verified landing, without a human round-trip between waypoints.
+Run the approved graph without asking between routine tasks. Preserve the base branch and unrelated changes.
+Do not push, open PRs or merge into base without an explicit request for that action.
+Use English for internal briefs. Report to the user in their language with the fixed English labels below.
 
-This is the self-contained replacement for `implement-spec`. Two principles carry it:
+## Phase 0 — Preflight and resume
 
-- **Generator / evaluator separation.** Fresh implementation subagents write the code; a separate, fresh, read-only evaluator that wrote none of it runs the `verify-diff` four-block landing verification at the end. An agent grading its own work skews positive, and green unit tests miss gaps in the real path and at boundaries.
-- **Parallel where independent, serialized by edges.** Waypoints with no open `Blocked by` run concurrently (each in its own worktree/branch where the environment supports it); dependents wait until their blockers are merged.
+1. Resolve `.no-surrender/waypoints/<spec-slug>/` and its approved spec. If multiple targets fit, ask which one.
+   Reject interview notes and unapproved drafts. Compare the actual files with the approved version.
+2. Validate Scope, Blocked by, Preconditions, Target Seam, Inherited Hard Constraints, Acceptance Criteria and Verification.
+   Require unique IDs, existing blockers, a root, no cycles, verbatim HC coverage and complete matrix coverage.
+   Map each row to its approved seam or exact confirmed exception. Read older matrix Seam cells as Verification.
+   If the graph is invalid, stop before edits. Keep unresolved prerequisites blocked.
+3. Identify focused commands and the full required command. Check project gates and test discovery.
+4. For a new run, record `git rev-parse HEAD` as `<base>`. Inspect every staged, unstaged and untracked path with
+   `git status --porcelain --untracked-files=all`. Identify this spec, its WPs and only its named, verified glossary or ADR edits.
+   Leave other verified plans under `.no-surrender/` untouched. For unrelated or mixed changes, name the paths and stop
+   before branching. Never stash, reset, discard or force-add them.
+   Create the integration branch with `git switch -c autopilot/<spec-slug> <base>`.
+   Before creating any worktree, commit only changed, non-ignored plan files there. List exact paths in both commands:
+   `git add -- <paths>` then `git commit --only -m "docs: add <spec-slug> plan" -- <paths>`. Skip if already committed.
+   Identify these commits as reference documents in the review. If plans are ignored, pass only the spec and assigned WP
+   as read-only input. If paths are needed, copy them to the same ignored paths without overwriting existing work.
+   When other plans remain, run integration checks from a clean worktree at the verified tip. Preserve the original index.
+5. If the branch exists, do not recreate it. Match the previous report, original base, branch, spec and WP history.
+   Match the reported SHA to the current checkout. Inspect staged, unstaged and untracked changes.
+   If dirty, identify the owner of each edit. Preserve unrelated work in place.
+   Integrate only verified task commits. Resume verification in a clean worktree at the verified integration tip.
+   Verify that each WP commit contains its assigned work and is reachable from integration.
+   Recheck completed seam tests. A branch point alone never proves MERGED.
+   For a failed integration, state whether evidence is missing or code is defective.
+   Require a new corrective commit for a remaining defect.
+   Preserve pending commits and running work. Resume the failed step. If provenance is unclear, report HOLD.
 
-State: integration branch `autopilot/<spec-slug>`, one branch per waypoint, never touching the base branch until the user decides.
+## Phase 1 — Build and integrate
 
-## Rules
+Select only unfinished, idle WPs whose prerequisites are satisfied and blockers are MERGED.
+Launch independent ready WPs concurrently. Use one fresh implementer per WP.
+Branch from the current integration tip. Use `autopilot-wp/<spec-slug>/WP-NN-<slug>` and one isolated worktree per WP.
+Without worktrees, serialize branches in a clean checkout. Without subagents, work sequentially in fresh contexts where available.
+Disclose any missing isolation or context separation. Never pretend to dispatch.
 
-- **Never commit to the base branch.** Work only on the integration branch and the per-waypoint branches that merge into it.
-- **Fresh context per waypoint.** Each implementer did not see the others' work and receives only the spec, its own waypoint, and the repo. Never reuse one implementer's context for a second waypoint.
-- **No self-grading.** Landing verification comes from a fresh read-only evaluator that wrote none of the code. If the environment has no subagent facility, do the pass read-only in the main session and state that it was not independent; if the main session also wrote code, say so.
-- **TDD at the seam.** Tests attach only at the waypoint's `Target Seam`, and are written red before the code that makes them green.
-- **Do not add.** Implement only `Scope` and `Testable Acceptance Criteria`, keep every `Inherited Hard Constraint` verbatim, and add no default, fallback, module, or refactor the spec did not ask for.
-- **Evidence over summary.** A landing row is `OK` only from a real `test file:line` plus actual run output — never from an implementer's sentence.
-- **No unrequested publishing.** Do not open a PR, merge to the base branch, or publish anything unless the user asked.
-
-## Phase 0 — Preflight
-
-1. Locate the waypoint directory `.no-surrender/waypoints/<spec-slug>/` (or the path the user gave) and the spec `.no-surrender/specs/<spec-slug>.md`. If none is given and exactly one waypoint directory exists, use it; otherwise ask which one.
-2. Read every waypoint and validate: required fields present (`Blocked by`, `Target Seam`, `Inherited Hard Constraints`, `Testable Acceptance Criteria`), graph acyclic, every blocker references an existing WP, and every spec `Hard Constraints` item is inherited somewhere. If the graph is invalid, stop and report — do not start.
-3. Record `git rev-parse HEAD` as `<base>`, then sort every path in `git status --porcelain --untracked-files=all`. The earlier steps save their files without committing them, so uncommitted plan files are expected:
-   - **Plan files** — the spec, this waypoint directory, and the `GLOSSARY.md` / `docs/adr/` files named in the spec's `Repo context`. Carry them into step 4.
-   - **Other files under `.no-surrender/`** — plans for other specs. Leave them uncommitted.
-   - **Anything else** — the user's own work. Stop and list the paths; do not commit, stash, or discard them.
-4. Create the integration branch: `git switch -c autopilot/<spec-slug> <base>`. Commit the uncommitted plan files there, before any worktree exists, because a new worktree contains only committed files. Stage them by explicit path, never `git add -A`: `git add -- <plan files>`, then `git commit -m "docs: add <spec-slug> plan"`. Skip the commit if they are already committed.
-   - If `git check-ignore` matches the plan files, the user keeps them out of git. Do not force-add them; copy the spec and the waypoint file to the same paths in each worktree.
-5. Note the repo's test command (or the one named in the spec/waypoints).
-
-## Phase 1 — Build the ready frontier
-
-Loop until every waypoint is merged:
-
-1. **Frontier** = waypoints whose `Blocked by` are all `MERGED`.
-2. **Dispatch the whole frontier at once.**
-   - Where the environment supports subagents and worktrees (Claude Code subagents/worktree isolation, Codex subagents, or plain `git worktree add` plus a fresh agent session), give each ready WP its own branch `autopilot/<spec-slug>--WP-NN-<slug>` (`--`, not `/`: git cannot create a branch nested under the existing `autopilot/<spec-slug>`) and worktree from the current integration branch, and run them concurrently.
-   - Where it supports subagents but not worktrees, run ready WPs concurrently only if their scopes do not touch the same files; otherwise run them one at a time.
-   - Where it has no subagent facility, run the frontier sequentially, each in a fresh session/context, and say so in the final report.
-3. **Implementer brief** (fresh — hand it only this):
-
-```text
-You implement one waypoint on branch <branch>. Work only in this worktree.
-Read the spec `<spec path>` and your waypoint `<waypoint path>`.
-
-- Write the failing test(s) first, attached only at the Target Seam named in the waypoint.
-- Implement the smallest change that makes them pass and keeps every Inherited Hard Constraint exactly as written.
-- Do only what Scope and Testable Acceptance Criteria say. No extra defaults, fallbacks, modules, or refactors.
-- Do not edit files outside this waypoint's Scope.
-- Run the test command; return: changed files, the exact test command, and its key output lines (pass/fail counts, exit code).
-- Do not comment on style. Do not merge, push, or reset branches.
-```
-
-4. **Merge each finished waypoint** into the integration branch (`--no-ff` is fine), then rerun its seam tests on the merged result.
-   - On conflict or red tests: send the failing output back to that waypoint's implementer, at most 2 attempts (same WP, fresh brief). If it is still red, stop the loop and report `HOLD — WP-NN` with the evidence. Do not proceed to landing.
-   - Mark the WP `MERGED` only after its tests pass on the merged integration branch.
-5. Recompute the frontier and continue. Launch independent ready WPs concurrently rather than one by one; never launch a dependent before its blocker is `MERGED`.
-
-## Phase 2 — Landing verification (the `verify-diff` four-block gate)
-
-Runs only after every waypoint is `MERGED`. This is the same contract as the `verify-diff` skill (this section is the standalone copy).
-
-1. **Fix the target and gather real evidence** on the integration branch:
-   - diff range `<base>...HEAD` and `git log <base>..HEAD --oneline`;
-   - run the full test command; record the exact command and key output lines (pass/fail counts, failing test names, exit code). Never accept "all tests pass" as a sentence.
-2. **Spawn a fresh read-only evaluator** that did not write any of the code:
-   - Claude Code: a subagent limited to `Read, Grep, Glob`; Codex: a new read-only subagent.
-   - Hand it only the diff range, the spec, the waypoints, and the raw test output — not the implementers' summaries. If Phase 0 made a plan commit, name it: it holds reference documents, not implementation.
-   - No subagent facility: do the pass read-only in the main session and state that it was not independent; if the main session also wrote code, say so.
-   - Brief:
+Give each implementer only the approved spec, its WP, repository context and this brief:
 
 ```text
-You did not write this code. Read diff <base>...HEAD, the spec, the waypoints, and the test files.
-Map every Hard Constraint (first) and every other requirement to the test that proves it (file:line) and the raw run output.
-- No test, mock-only coverage, or prose-only claim → MISSING. Manual command proof is allowed → mark MANUAL.
-- Row the spec's Acceptance Matrix marks "Not testable" → NEEDS ACCEPTANCE, with what the user relies on. Only the spec can grant this: a row without the mark stays MISSING, however hard it is to test.
-- Flag defaults, fallbacks, bypasses, or modules the spec did not ask for (Unrequested Assumptions).
-- Flag deviation from the agreed seams or module/state ownership changes (Seam & Boundary Check).
-- Pick 1–2 file:line Human Verify targets — the riskiest assumption or the thinnest evidence.
-- Skip style, naming, formatting, refactors. Do not edit files.
-Use only these states: OK, MISSING, MANUAL, NEEDS ACCEPTANCE.
-Return exactly the four blocks: 1. Spec ↔ Evidence, 2. Unrequested Assumptions, 3. Seam & Boundary Check, 4. Human Verify (1–2 targets).
+Work on your assigned branch only. Stay within Scope, Preconditions and Acceptance Criteria.
+Preserve every inherited constraint. Use only confirmed public seams. Add no unapproved behavior or fallback.
+For unchanged behavior, find an existing assertion that directly protects it.
+For new behavior or a fix, demonstrate the intended failure before the change and success afterward.
+Extend existing cases when possible. Do not add redundant checks just to create a test.
+Keep permanent protection for hard constraints and distinct repeatable regressions. Follow the agreed retention for other checks.
+Preserve temporary command, inputs, expected result and actual output. Never delete existing coverage or weaken expectations.
+Run focused checks for this WP. Do not repeat the full suite unless the project explicitly requires it.
+Commit only this WP. Return commit SHA, changed paths, decisions with reasons, commands, evidence, elapsed time and exit codes.
+Do not push, reset or modify integration.
+Import integration into your branch only for an assigned conflict or failed merge check.
 ```
 
-3. **Fixed four-block output** from the evaluator (identical to `verify-diff`):
+- Apply existing decisions first. Under Always, disclose delegated choices and reasons. General delegation never overrides Ask First or Never.
+- For an unresolved product choice, block only the affected WP and its dependents. Continue independent work.
+  Report the missing decision and impact once. Do not ask the user to approve an unauthorized addition. Return it for removal.
+- After a decision, update the approved spec first. Revise only affected WPs. Stop stale work and revalidate affected completed results.
+  If the approved spec cannot be updated, keep those WPs blocked.
+- Check each returned commit, scope and focused evidence. Merge its verified SHA into integration. Only the coordinator merges there.
+  If a merge conflicts, abort that merge attempt. Send the conflict to its owner for resolution on the WP branch.
+  After merging, run that WP's seam tests on integration. Mark MERGED only if they pass.
+  Capture the integration SHA, focused output and exit code before dispatching dependents.
+  For a red merged result, keep history. Request a corrective commit. Merging the same SHA again cannot repair code.
+- Recompute readiness after each integration. If unfinished work cannot proceed, report HOLD with unresolved IDs and evidence.
+- For a plan only, state the integration and WP branch paths, dispatch order, merge checks and full command.
+  Report worktree and fresh context support separately as available, unavailable or UNKNOWN.
+  State who will perform the four-block review and any loss of independence. Never claim execution.
 
-| Block | Content |
-| --- | --- |
-| **1. Spec ↔ Evidence** | Every `Hard Constraint` first, then every other requirement → `test file:line` + run result. `OK` only with a real test/command; mock-only or prose-only → `MISSING`; manual proof → `MANUAL`; marked `Not testable` in the spec → `NEEDS ACCEPTANCE`. |
-| **2. Unrequested Assumptions** | Defaults, fallbacks, bypasses, or modules the spec never asked for (`None` if clean). |
-| **3. Seam & Boundary Check** | Deviation from confirmed seams or ownership outside the spec (`None` if clean). |
-| **4. Human Verify (1–2 targets)** | 1–2 `file:line` spots to check by eye; these and every `MISSING` or `NEEDS ACCEPTANCE` row are candidates for `Accepted without deep review` in `learn-ledger`. |
+## Phase 2 — Verify the landing
 
-`Skip style` throughout: no style findings, and the evaluator edits nothing.
+After every WP is MERGED, follow the same steps on first run and resume.
 
-## Phase 3 — Gate and report
+1. Verify the current integration branch, HEAD and clean worktree. Compare them with the last report.
+2. Collect `git diff <base>...HEAD` and `git log <base>..HEAD --oneline`.
+3. Run the required full command once on this target. Reuse only complete results for identical inputs, command and environment.
+   Compare again immediately before reuse. An optional reminder can flag a change. Silence never proves a match.
+4. Record command, HEAD, environment, duration, raw output, pass/fail/skip counts and exit code.
+   Recheck HEAD and worktree. Discard stale evidence and verify any new target.
 
-- **Any `MISSING` row or critical spec violation → `HOLD`.** Report the four blocks, name the responsible waypoint(s), leave the integration branch intact (do not merge to base), and state exactly what must change. Never soften a `MISSING` into a note, and never turn it into `NEEDS ACCEPTANCE` because a test is hard to write. If a `MISSING` row turns out to be an operating rule or external premise that the spec did not mark, the fix is for the user to confirm the mark in the spec; do not add it yourself.
-- **No `MISSING` row and no critical violation → `LANDED`** (on the integration branch). `NEEDS ACCEPTANCE` rows do not block landing, because no code change can clear them. List each one under `Needs your acceptance` with what breaks if it is false; the user accepts them by deciding to merge.
-- **Only if the user asked to open a PR**: push the integration branch, open it (`gh pr create ...`), and report the URL and state. Otherwise report the branch only — never push or open a PR unasked.
-
-Final report shape:
+Use the same brief for dispatch and an interrupted review. Give the next operator all three lines.
 
 ```text
-## autopilot · <spec-slug> · LANDED | HOLD
-
-Integration branch: `autopilot/<spec-slug>` from `<base>` — commits A..B
-Plan files: committed on the integration branch in `<commit>` | already committed | git-ignored, copied to each worktree
-Waypoints: N/N merged — WP-01, WP-02, ... (parallel batches: [WP-01, WP-02], [WP-03])
-  WP-01 — `<test command>` → X passed, 0 failed, exit 0
-
-Test evidence: `<command>` → <pass/fail counts, key lines, exit code>
-
-<four-block landing verification, verbatim>
-
-Needs your acceptance: <HC-n — what you rely on — what breaks if it is false> (or None)
-
-Next: `/learn-ledger` — Human Verify targets and MISSING / NEEDS ACCEPTANCE rows above are Accepted-without-deep-review candidates; the merge decision is the user's.
+Reviewer — Fresh read-only subagent independent of implementation. Only the four evidence blocks. Exclude style and general code review.
+Inputs — Range, actual diff, spec, WPs, tests, delegated choices and merge log.
+Evidence — Raw focused outputs at each integration SHA, manual output and final full output. Exclude implementer conclusions.
 ```
+
+Identify missing inputs. Restrict Claude to Read, Grep and Glob.
+
+Without a separate reviewer, apply the same four blocks read-only. Disclose non-independence and any code you wrote.
+For each finding, cite a location and risk or report UNKNOWN.
+
+1. **Spec ↔ Evidence** — List HCs before remaining requirements and criteria. Link each to its test file:line or command and result.
+   OK needs a direct passing assertion at the approved seam. Suite totals alone cannot prove a row.
+   MANUAL requires approved one-time evidence matching the expected result. Never replace required automation.
+   NEEDS ACCEPTANCE applies only to a user-confirmed matrix mark `Not testable: operating rule` or `Not testable: external premise`.
+   For each, state the ID, reliance and failure impact. Do not exempt observable software behavior, including hard or slow tests.
+   Otherwise mark MISSING and explain the gap. Only the user can confirm a new exception in the spec.
+2. **Unrequested Assumptions** — Identify unauthorized defaults, product decisions, fallbacks and additions with file:line. Otherwise write NONE.
+3. **Seam & Boundary Check** — Identify bypasses, ownership changes, weakened checks and authority violations. Otherwise write NONE.
+4. **Human Verify** — Give one or two specific file:line targets and risks. Include the Learn Ledger handoff below.
+
+## Phase 3 — Repair and report
+
+- Route missing evidence to verification. Return violations or defective code to the responsible WP. Reopen affected dependents.
+  Recheck the repaired result through integration and landing. Keep the reviewer read-only.
+- Allow at most two corrective attempts per WP across build and landing. Count verification retries too. Preserve counts across resume.
+  At exhaustion, stop automatic retries. Report HOLD with the owner, evidence and the decision the user must make.
+  Only the user can authorize further attempts. Preserve the count and all scope limits.
+  Also report HOLD for unresolved decisions or failures with no responsible WP.
+- A failed or unrun full command blocks LANDED, including pre-existing failures. Preserve the evidence and distinguish baseline failures.
+- LANDED requires a successful full run on the final target, a completed review and clean blocks 2–3.
+  Every testable row must be OK or authorized MANUAL. NEEDS ACCEPTANCE alone does not block LANDED.
+  It cannot clear missing evidence or a failed gate. LANDED applies to integration only. Leave acceptance and merge to the user.
+- Even in short status updates, name the milestone actually verified. Report any missing review explicitly.
+  A merge and passing tests alone do not establish delivery. Never announce overall completion with an open gate.
+
+For every full report, including HOLD and resume, copy this template before filling it.
+Keep each top-level field once, in this order. Keep the WP table. End with Published, then Next.
+Check the field order before sending. Use NOT RUN for skipped steps.
+
+```text
+## autopilot · <slug> · LANDED | HOLD
+Integration — <branch, original base...HEAD, planning commits and current worktree status>
+Spec — <approved revision and affected IDs with their source wording or UNKNOWN>
+Isolation — <batches, worktrees and reviewer independence>
+| WP | Status | SHA | Attempts used | Focused evidence or blocker |
+| --- | --- | --- | --- | --- |
+| <ID> | <status> | <commit> | <n/2> | <command, output, duration and exit> |
+Decisions — <delegated choices and reasons, outstanding questions, Needs your acceptance with IDs and risks or NONE>
+Full run — <PASS, FAIL or NOT RUN> · <tested HEAD, command, output, duration, exit or missing evidence>
+Review — <four blocks verbatim or NOT RUN with reason and the Reviewer, Inputs and Evidence lines>
+Published — <requested URL or NONE>
+Next — <HOLD: owner, budget, user decision if required and resume steps | LANDED: learn-ledger candidates and user merge decision>
+```
+
+For a landing HOLD, state how to reach and confirm a clean current HEAD in Next.
+Require the full check there for missing or stale evidence. At the retry limit, describe these steps without executing them.
+Without execution or reusable proof, report Full run as NOT RUN. Separate any earlier unverified claim.
+Use UNKNOWN for missing details and N/A for inapplicable fields. Never infer a requirement from a label.
+Use the label `Learn Ledger · Accepted without deep review` in Next. List Human Verify, MISSING and NEEDS ACCEPTANCE
+as candidates. Never infer acceptance.

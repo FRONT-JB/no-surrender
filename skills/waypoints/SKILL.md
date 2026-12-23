@@ -1,104 +1,96 @@
 ---
 name: waypoints
-description: Break a flight-plan spec at .no-surrender/specs/<slug>.md into a dependency-ordered task graph of verifiable waypoints (tickets) saved at .no-surrender/waypoints/<spec-slug>/WP-01-<slug>.md — or GitHub Issues if asked. Every waypoint carries Blocked by, Target Seam, Inherited Hard Constraints verbatim, and Testable Acceptance Criteria, followed by a Hard Constraint coverage report. Invoke explicitly after flight-plan ("/waypoints", "$waypoints").
+description: Split an approved spec into independent, verifiable waypoints with prerequisites, verbatim constraints and coverage checks. Invoke explicitly with /waypoints or $waypoints.
 disable-model-invocation: true
 ---
 
 # Waypoints
 
-Turn a `flight-plan` spec into a **dependency graph of small, verifiable waypoints** (tickets), each carrying the part of the spec it is responsible for — so the independent ones can run in parallel and every constraint survives into the implementation.
+Read the latest approved `.no-surrender/specs/<slug>.md` or supplied path. Check actual interfaces, data, tests and boundaries.
+Do not redesign or invent scope. An interview checkpoint or unapproved draft cannot authorize work.
+For an approved older matrix, read Seam as Verification. Preserve its IDs and explicit marks. Ask about ambiguous mappings only.
+Write English artifacts. Preserve user text. Use the user's language for explanations.
 
-This is the self-contained replacement for `to-tickets`. What is different:
+## Decompose
 
-- Every waypoint names a **`Target Seam`** from the spec — tests attach there and nowhere else.
-- Every waypoint copies its **`Inherited Hard Constraints`** verbatim from the spec (never paraphrased), so the constraint sits inside the ticket being implemented, not in a document the implementer may never re-read.
-- **`Blocked by`** edges make the task graph explicit, so the ready frontier (waypoints with no open blocker) can run in parallel.
-- A **coverage check** right after decomposition proves that every spec Hard Constraint, seam, and Acceptance Matrix row lands in at least one waypoint.
+- Produce the smallest independently verifiable end-to-end behavior per WP.
+- Prefer vertical slices. Order real dependencies before consumers. Avoid artificial edges between independent tasks.
+- Add a blocker only for required output, data, state or an interface that another WP supplies.
+- Distinguish a missing decision from a planned deliverable. Name the owner of each planned prerequisite.
+- Confirm that each WP can proceed within its authority at its approved public seam.
+- Map each matrix row to an owner. Preserve every relevant constraint, including shared ones.
+- Carry a confirmed `Not testable: operating rule` or `Not testable: external premise` verbatim on its owning WP.
+  Name the reliance and user acceptance at landing. Do not invent a seam or create an implementation task solely for that row.
+  If no code owns it, list it for the coordinator in Coverage. Only the approved spec can grant this exception.
+- Reuse existing checks for unchanged behavior. Extend them for new cases. State the distinct failure each retained check protects.
+- Keep the agreed method and retention. Never replace a required integration with a mock.
+- For changed decisions, update affected WPs and downstream criteria only. Preserve IDs. Reopen affected completed work.
+  Report stale or conflicting files. Never silently dispatch obsolete instructions.
 
-## Rules
+## Write the files
 
-- **No new interview, no redesign.** If the spec is ambiguous, list it on one line in the report; do not invent.
-- **Nothing added.** Scope comes from the spec only — no new feature, module, default, or refactor.
-- **Verbatim constraints.** `Inherited Hard Constraints` text is copied character-for-character from the spec's `Hard Constraints (verbatim)` block. Keep the `HC-*` IDs.
-- **Testable only.** An acceptance criterion with vague words ("gracefully", "reasonable", "robustly") is a defect; write the exact condition, number, or observable. The one exception is a matrix row the spec marks `Not testable`: copy the mark as the criterion (`**(HC-6)** Not testable: operating rule — no test; the user accepts it at landing`). Never add the mark yourself.
-- **Local by default.** Files go to `.no-surrender/waypoints/<spec-slug>/`. Create GitHub Issues only when the user explicitly asks for the tracker.
-
-## Inputs — look them up yourself
-
-1. The spec: `.no-surrender/specs/<slug>.md` (or the path the user gave).
-2. `<spec-slug>` = the spec filename without `.md`.
-3. Check the repo for the files and tests at each `Test Seam` so `Target Seam` locations are real.
-
-## Decomposition
-
-Split the spec so each waypoint is the **smallest slice that can be proven at its Target Seam**:
-
-- Order by dependency (schema/data → core behavior → edge constraints → integration), but split whatever is independent.
-- Prefer vertical slices (a testable path through the seam) over horizontal layers (all models, then all handlers).
-- One waypoint is one fresh implementer's job (roughly one sitting) and owns at least one `Testable Acceptance Criterion`.
-- `Blocked by` records a real dependency only: it consumes output, schema, state, or a seam another waypoint creates. No edges between truly independent waypoints — that is what lets `autopilot` run them in parallel.
-
-### File per waypoint
-
-`.no-surrender/waypoints/<spec-slug>/WP-NN-<slug>.md` (2-digit zero-padded, in dependency order):
+Use `.no-surrender/waypoints/<spec-slug>/WP-NN-<slug>.md`. Start at 01. Use exactly five sections.
+For a preview, show each intended path above its body in dependency order. Do not dispatch drafts.
 
 ```markdown
 # WP-01 — <Title>
 
-- **Spec**: `.no-surrender/specs/<spec-slug>.md`
-- **Blocked by**: None  (or: WP-01, WP-03)
-- **Target Seam**: S-1 — `<location>`
+- Spec — <path and approved revision>
+- Blocked by — <WP IDs or None>
+- Target Seam — <S-ID and public location>
 
-## Inherited Hard Constraints
+## 1. Scope
+- <observable behavior and limits>
 
-<Verbatim lines from the spec block — do not paraphrase. `None` if this waypoint owns none.>
+## 2. Preconditions
+- Decisions — <confirmed choices or OPEN with the missing decision>
+- Data — <evidence or supplying WP>
+- Interfaces — <evidence or supplying WP>
+- Authority — <applicable boundaries and delegation>
 
-- **HC-1** · Ordering: <verbatim text>
+## 3. Inherited Hard Constraints
+<exact HC lines with IDs, or None>
 
-## Scope
+## 4. Acceptance Criteria
+- [ ] <HC-ID or R-ID> <input, condition and observable result>
 
-- <1–3 bullets: what this waypoint changes — inside the spec only.>
-
-## Testable Acceptance Criteria
-
-1. **(HC-1)** <observable, testable statement with the exact number/condition/error — written so a test at the Target Seam fails first and then passes>
-2. <...>
+## 5. Verification
+- Method — <approved method and retention>
+- Existing coverage — <file:line and assertion or NONE>
+- Required evidence — <focused command and expected proof>
 ```
 
-## Coverage check (after writing every file)
+Use precise conditions and numbers for testable criteria. Avoid vague criteria. Do not copy unrelated constraints.
+Keep full-suite commands out of WP instructions unless the project requires them per WP. Autopilot owns the final full run.
+Use only the three Verification fields above. Include distinct new regression risks in Required evidence.
+Use `N/A` for inapplicable prerequisites. Use `OPEN` for unresolved inputs. Do not hide an open decision behind a WP number.
 
-Run these four checks and report them:
+## Check and report
 
-1. **Hard Constraints coverage** — every `HC-*` in the spec appears in the `Inherited Hard Constraints` of at least one waypoint, verbatim. A constraint with no waypoint is `MISSING` — fix the waypoint set before finishing. If it cannot be mapped without inventing scope, stop and report it as `MISSING` with the reason.
-2. **Seam coverage** — every seam from the spec's `Test Seams` is the `Target Seam` of at least one waypoint, and no waypoint names an unconfirmed seam.
-3. **Matrix coverage** — every `Acceptance Matrix` row (`HC-*` or `R-*`) is covered by at least one waypoint's acceptance criteria.
-4. **Graph validity** — every `Blocked by` references an existing WP ID, there are no cycles, and at least one root has `Blocked by: None`.
+1. Match every HC ID and its exact text to at least one owner.
+2. Check every approved seam is used. Match each criterion to its matrix seam or exact confirmed exception.
+3. Cover all matrix IDs, including R rows. Check each WP has at least one measurable criterion and evidence.
+4. Reject duplicate IDs, missing blockers, self-dependencies, cycles and graphs with no root.
+5. Mark WPs with open prerequisites and their dependents blocked. Report the exact dependency.
+   Keep independent WPs eligible. Only start a consumer when its supplier has merged and passed checks.
 
-## Optional: GitHub Issues
-
-Only when the user explicitly asks: create one issue per waypoint (title `WP-NN — <Title>`, body = the waypoint file), record blockers in the issue body or native links when the CLI supports them, and report the issue numbers with the same coverage table. Never publish on your own.
-
-## Output
+Correct mapping errors before handoff. For a read-only review, show the actual gaps without changing the plan.
+If a graph or coverage error remains, report HOLD and stop. Show each uncovered ID as MISSING.
+Use READY for complete plans with normal dependency waits. Use PARTIAL only for unresolved prerequisites with independent eligible work.
+Hand off eligible IDs only. Report HOLD if none can start.
+Create one issue per WP only on explicit request. Use its complete body and blocker links. Report URLs or publication failures.
 
 ```text
-## waypoints · <spec-slug>
-
-Written: N waypoints in `.no-surrender/waypoints/<spec-slug>/`
-- WP-01-<slug>.md — <title> — Blocked by: None — Seam S-1
-- WP-02-<slug>.md — <title> — Blocked by: WP-01 — Seam S-1
-Graph: WP-01 → WP-02 → WP-04; WP-01 → WP-03 → WP-04
-
-Coverage: K/K Hard Constraints mapped, S/S seams used, M/M matrix rows covered
-Not testable per spec: HC-n, ... (or None)
-
-| Hard Constraint | Waypoints |
-| --- | --- |
-| HC-1 · Ordering | WP-01 |
-| HC-2 · Negative | WP-03 |
+## waypoints · <slug> · READY | PARTIAL | HOLD
+Files — <paths and write status>
+Graph — <edges, roots and each blocked WP's reason>
+Coverage — HC <n/N> · seams <n/N> · matrix <n/N> · not testable <IDs or NONE>
+| Matrix ID | Target Seam | Owner WPs |
+| --- | --- | --- |
+| <one HC or R per row> | <S-ID or exact approved mark> | <owner WPs, coordinator or MISSING> |
+Issues — <URLs or N/A>
+Next — <eligible IDs> · /autopilot .no-surrender/waypoints/<slug>/
 ```
 
-If anything is `MISSING`, add a short `HOLD` list under the table (constraint verbatim · state · why) and stop there — do not hand off to `autopilot` until it is fixed. Otherwise end with:
-
-```text
-Next: `/autopilot .no-surrender/waypoints/<spec-slug>/` (Codex: `$autopilot ...`)
-```
+Put evidence and its limits in Files or Coverage. End the report with Next.
+For HOLD, replace the handoff with the blocking reason. Never claim an unobserved write or start implementation.

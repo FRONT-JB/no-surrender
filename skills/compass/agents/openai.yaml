@@ -1,0 +1,6 @@
+interface:
+  display_name: "Compass"
+  short_description: "Find the next step and user decision without running the workflow"
+
+policy:
+  allow_implicit_invocation: false
