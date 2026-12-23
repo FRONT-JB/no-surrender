@@ -2,7 +2,7 @@
 
 **인지적 항복(Cognitive Surrender)을 막는 독립형 스킬 파이프라인.**
 
-AI에게 "어떻게"를 맡기더라도 판단은 사용자 손에 남도록, 설계 인터뷰부터 스펙·작업 분해·구현·증거 검증·학습 정리까지 한 흐름으로 이어 간다. 기본 5단계는 외부 스킬 없이 실행할 수 있다. [Addy Osmani의 Cognitive Surrender](https://addyosmani.com/blog/cognitive-surrender/)가 말하는 **이해 부채** — 내 판단 없이 받아들인 결정이 쌓여 이해가 무너지는 문제 — 를 겨냥한다.
+AI에게 "어떻게"를 맡기더라도 판단은 사용자 손에 남도록, 설계 인터뷰부터 스펙·작업 분해·구현·증거 검증·학습 정리까지 한 흐름으로 이어 간다. 기본 5단계는 외부 스킬 없이 실행할 수 있다. 스펙과 작업은 프로젝트 파일이 아니라 GitHub 이슈에 둔다. [Addy Osmani의 Cognitive Surrender](https://addyosmani.com/blog/cognitive-surrender/)가 말하는 **이해 부채** — 내 판단 없이 받아들인 결정이 쌓여 이해가 무너지는 문제 — 를 겨냥한다.
 
 ## 파이프라인
 
@@ -13,12 +13,14 @@ grill-back → flight-plan → waypoints → autopilot → learn-ledger
 verify-diff — 독립 증거 게이트. 같은 4블록 검증이 autopilot 랜딩 단계에 내장돼 있다.
 compass — 현재 단계와 다음 행동을 묻는 읽기 전용 가이드.
 trim-tests — 기존 테스트의 대기 시간과 중복을 점검할 때 따로 호출한다.
+setup-no-surrender — 프로젝트마다 처음 한 번, 이슈 라벨과 상태 훅을 준비한다.
 output-styles/no-surrender.md — 모든 코딩 응답에 적용 (Claude Code)
 ```
 
-- 스펙 경로: `.no-surrender/specs/<slug>.md`
-- 작업 경로: `.no-surrender/waypoints/<spec-slug>/WP-NN-<slug>.md`
-- GitHub Issues는 사용자가 명시적으로 요청할 때만 쓴다.
+- 스펙: 이슈 1개 (`[Spec] <기능>`)
+- 작업: 스펙의 하위 이슈 (`WP-NN — <제목>`). 선행 작업은 `blocked by` 관계로 연결한다.
+- 이슈의 제목, 섹션 이름, 본문은 사용자의 언어로 쓴다. 공개 저장소에는 발행 전에 확인을 받는다.
+- 프로젝트에는 합의한 용어(`GLOSSARY.md`)와 설계 결정(`docs/adr/`)만 파일로 남긴다.
 
 ## 스킬
 
@@ -26,12 +28,13 @@ output-styles/no-surrender.md — 모든 코딩 응답에 적용 (Claude Code)
 | --- | --- | --- |
 | `compass` | 관련 스킬 원문을 확인해 현재 상황, 필요한 결정, 다음 행동 한 가지를 안내한다. 작업을 시작하지 않는다. | `/compass` · `$compass` |
 | `grill-back` | 확정된 답을 제외하고 달라진 결정만 표시한다. 잠정 방향, 명시적 정정, 위임을 구분한다. 합의 전에 위험한 전제와 사용자 설명을 확인한다. | `/grill-back` · `$grill-back` |
-| `flight-plan` | 구현 전제와 검증 방법을 확인한다. 원문 제약과 위임 범위를 포함한 스펙을 6개 섹션으로 작성한다. | `/flight-plan` · `$flight-plan` |
-| `waypoints` | 스펙을 검증 가능한 작업(WP)으로 나눈다. 미결정 항목과 선행 작업을 구분한다. 요구사항별 담당과 검증 범위를 대조한다. | `/waypoints` · `$waypoints` |
-| `autopilot` | 준비된 WP를 구현하고 병합한다. 전체 검증을 거쳐 이탈을 반려하고, 근거와 함께 `LANDED` 또는 `HOLD`를 보고한다. | `/autopilot` · `$autopilot` |
+| `flight-plan` | 구현 전제와 검증 방법을 확인한다. 원문 제약과 위임 범위를 포함한 스펙을 6개 섹션의 이슈로 발행한다. | `/flight-plan` · `$flight-plan` |
+| `waypoints` | 스펙을 검증 가능한 작업(WP)으로 나누고 하위 이슈로 발행한다. 미결정 항목과 선행 작업을 구분한다. 요구사항별 담당과 검증 범위를 대조한다. | `/waypoints` · `$waypoints` |
+| `autopilot` | 준비된 WP를 구현하고 병합한다. 검사 결과에 맞춰 이슈의 체크박스와 상태를 갱신한다. 전체 검증을 거쳐 이탈을 반려하고, 근거와 함께 `LANDED` 또는 `HOLD`를 보고한다. | `/autopilot` · `$autopilot` |
 | `verify-diff` | 독립 증거 게이트. 코드를 쓰지 않은 새 읽기 전용 리뷰어가 요구사항마다 테스트 위치 또는 승인한 일회성 검증 명령과 실제 출력을 대조한다. 스타일은 보지 않는다. | `/verify-diff` · `$verify-diff` |
 | `learn-ledger` | 세션 회고. Ship/Learn, 내가 정한 것, 깊게 검토하지 않고 수용한 것, 1줄 캘리브레이션을 `~/learn-ledger/YYYY-MM-DD.md`에 기록한다. | `/learn-ledger` · `$learn-ledger` |
 | `trim-tests` | 기존 테스트를 유지·개선·통합·삭제·판단 보류로 분류한다. 요청한 범위에서 같은 결함을 탐지하는지 확인하고 수정한다. | `/trim-tests` · `$trim-tests` |
+| `setup-no-surrender` | `gh` 권한을 확인하고 라벨을 만든다. 승인을 받은 뒤 이슈 상태 훅을 등록한다. | `/setup-no-surrender` · `$setup-no-surrender` |
 | `output-styles/no-surrender.md` (Output Style) | 매 응답에 트레이드오프 공개, 근본 원인 우선, Verify 대상, 멘탈 모델을 넣는다. | `/output-style no-surrender` |
 
 `autopilot`은 사용자가 요청하기 전에는 PR·push·base 브랜치 병합을 하지 않는다.
@@ -48,25 +51,41 @@ npx skills add FRONT-JB/no-surrender
 
 ```bash
 # Claude Code
-for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger trim-tests compass; do
+for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger trim-tests compass setup-no-surrender; do
   mkdir -p ".claude/skills/$s"
   curl -fsSL "https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/$s/SKILL.md" \
     -o ".claude/skills/$s/SKILL.md"
 done
+curl -fsSL --create-dirs https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/autopilot/scripts/issues.mjs \
+  -o .claude/skills/autopilot/scripts/issues.mjs
 
 # OpenAI Codex
-for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger trim-tests compass; do
+for s in grill-back flight-plan waypoints autopilot verify-diff learn-ledger trim-tests compass setup-no-surrender; do
   mkdir -p ".agents/skills/$s/agents"
   curl -fsSL "https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/$s/SKILL.md" \
     -o ".agents/skills/$s/SKILL.md"
   curl -fsSL "https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/$s/agents/openai.yaml" \
     -o ".agents/skills/$s/agents/openai.yaml"
 done
+curl -fsSL --create-dirs https://raw.githubusercontent.com/FRONT-JB/no-surrender/main/skills/autopilot/scripts/issues.mjs \
+  -o .agents/skills/autopilot/scripts/issues.mjs
 ```
 
 두 에이전트를 같은 레포에서 쓴다면 한쪽에만 설치하고 다른 쪽은 심볼릭 링크로 연결한다.
 
-스킬 8종은 두 에이전트 모두 **명시적 호출 전용**이다(Claude Code: `disable-model-invocation: true`, Codex: `policy.allow_implicit_invocation: false`). `/스킬명` 또는 `$스킬명`으로 부른다.
+스킬 9종은 두 에이전트 모두 **명시적 호출 전용**이다(Claude Code: `disable-model-invocation: true`, Codex: `policy.allow_implicit_invocation: false`). `/스킬명` 또는 `$스킬명`으로 부른다.
+
+### 프로젝트 준비 — 이슈 라벨과 훅
+
+`gh`(하위 이슈를 만드는 `--parent` 지원 버전), Node.js 18 이상, Git이 필요하다. 설치한 뒤 프로젝트마다 한 번 실행한다.
+
+```text
+/setup-no-surrender
+```
+
+- 상태 라벨 `🚧 진행 중`, `🙋 확인 필요`를 만든다. 타입·우선순위 라벨 11개는 선택할 때만 만든다.
+- 훅 설정을 보여 주고 승인을 받은 뒤 등록한다. 라벨은 저장소가 공유하고, 훅은 각자 PC에서 등록한다.
+- `AGENTS.md`, 규칙 파일, 색인은 만들지 않는다. 전체 검사 명령이 여러 개라면 프로젝트 지침에 한 줄로 적어 두면 `autopilot`이 빠뜨리지 않는다.
 
 **Output Style (Claude Code 전용)** — Codex에는 Output Styles 기능이 없다:
 
@@ -98,11 +117,11 @@ node "$HOME/.agents/skills/archify/bin/archify.mjs" doctor
 ```text
 # Claude Code
 /grill-back 빌링 서비스에 webhook 재시도 큐를 넣고 싶어.
-/flight-plan  →  /waypoints  →  /autopilot  →  /learn-ledger
+/flight-plan  →  /waypoints #12  →  /autopilot #12  →  /learn-ledger
 
 # OpenAI Codex
 $grill-back 빌링 서비스에 webhook 재시도 큐를 넣고 싶어.
-$flight-plan  →  $waypoints  →  $autopilot  →  $learn-ledger
+$flight-plan  →  $waypoints #12  →  $autopilot #12  →  $learn-ledger
 ```
 
 각 단계는 다음 단계를 안내한다. `autopilot`을 거치지 않은 브랜치·PR은 `/verify-diff`를 단독으로 돌린다. `learn-ledger`는 `verify-diff`/`autopilot` 보고서의 `Human Verify`, `MISSING`, `NEEDS ACCEPTANCE` 행을 회고 후보로 받는다. 실제로 수용한 항목만 기록한다.
@@ -117,18 +136,44 @@ $compass WP-2에만 미결정 정책이 있어. 다른 작업도 멈춰야 해?
 `compass`는 `Current`, `Decision`, `Next` 순으로 답한다. 관련 원문을 확인할 수 없으면 `UNKNOWN`으로 표시한다.
 현재 작업과 무관한 스킬을 불러오거나 다음 단계를 실행하지 않는다.
 
+### 이슈 상태
+
+이슈 상태는 `autopilot`에 들어 있는 `issues.mjs`가 갱신한다. 에이전트가 체크박스나 라벨을 직접 고치지 않는다.
+
+| 상태 | 표시 | 바뀌는 때 |
+| --- | --- | --- |
+| 대기 | 열림, 라벨 없음 | `waypoints`가 이슈를 만들 때 |
+| 작업 중 | `🚧 진행 중` | 작업을 배정하거나 WP 브랜치가 생길 때 |
+| 사용자 차례 | `🙋 확인 필요`와 이유 댓글 | 결정이 필요하거나, 보완 한도를 소진했거나, 사용자 확인 항목만 남았을 때 |
+| 완료 | 닫힘 | 통합 브랜치에서 모든 항목의 검사가 통과했을 때 |
+
+```sh
+# 검사를 한 번 실행한다. 통과하면 두 항목을 체크하고, 실패하면 해제한다.
+issues.mjs verify WP-01 HC-1,R-2 -- npm test -- webhook
+```
+
+- WP 브랜치에서 통과하면 바로 체크한다. 병합한 뒤 통합 브랜치에서 다시 통과해야 이슈를 닫는다.
+- 스크립트는 그 검사가 항목을 정말 증명하는지 판단하지 못한다. 마지막 독립 리뷰가 항목과 검사를 대조한다.
+- 스펙 이슈는 닫지 않는다. 사용자가 base에 병합한 뒤 닫는다.
+- `🙋 확인 필요` 이슈에는 `autopilot`을 실행하는 `gh` 계정으로 댓글을 달아 답할 수 있다. `/autopilot`을 다시 실행하면 그 답을 적용한다. 다른 계정의 댓글은 참고만 하고 승인으로 보지 않는다.
+- [상태 훅](docs/hooks.md#issue-status)이 누락을 찾는다. 훅이 없으면 `autopilot`이 시작 전에 알린다.
+
+이전 버전의 `.no-surrender/` 계획 파일은 `autopilot`이 읽지 않는다. `flight-plan`과 `waypoints`로 이슈에 옮긴 뒤 이어간다. 스킬은 이전 파일을 지우지 않는다.
+
 ### 결정과 검증
 
 - 기본 설정에서는 인터뷰를 자동으로 저장하지 않는다. 중단·저장 요청이 있을 때만 저장소 밖 `~/.no-surrender/interviews/<project>/<topic>.md` 또는 지정한 위치에 남긴다. 이어서 진행할 때 먼저 읽는다. 이 기록으로 구현을 시작할 수 없다.
-- 영어로 작성한 승인 스펙이 기준이다. 사용자 제약과 화면 문구는 원문을 보존한다. 사용자에게는 같은 영어 제목 아래 사용자의 언어로 설명한다.
+- 승인한 스펙 이슈가 기준이다. 사용자의 언어로 쓰고, 사용자 제약과 화면 문구는 원문을 보존한다. ID, `Slug`, 결정 출처(`User`, `assumed`, `Delegated`), `Not testable` 표시는 도구가 읽으므로 영어로 둔다.
 - 스펙은 Intent, Decisions, Hard Constraints, Boundaries, Verification, Acceptance Matrix 순으로 작성한다. 결정이 바뀌면 해당 작업과 영향받은 완료 항목까지 다시 확인한다.
+- 이미 답한 내용, 사용자가 부정한 전제, 고려하지 말라고 한 경우는 다시 묻지 않는다. 같은 규칙의 사례를 두 번 물었으면 규칙 하나로 묶어 확인한다.
+- 스펙에는 정하지 않은 경우의 기본 처리를 적는다. `autopilot`은 기존 답, 현재 동작, 기본 처리로 해결할 수 없을 때만 작업을 보류한다.
 - 허용 여부가 미정이면 먼저 허용과 금지 중 하나를 묻는다. 세부 조건은 허용이 정해진 뒤에만 묻는다. 이미 정한 사항은 다시 묻지 않는다.
 - 위임 범위만 묻는 요청에서는 선택하지 않는다. 선택까지 맡기면 Always 범위에서 결정하고 근거를 밝힌다. Ask First는 개별 승인을 기다린다. Never는 실행하지 않는다.
 - 변경 전후 차이를 확인한다. 기존 동작은 직접 검증하는 기존 테스트를 재사용한다. 검증할 수 있는 필수 제약과 재발 위험이 있는 동작은 회귀 테스트로 남긴다. 합의된 일회성 검증은 명령과 출력으로 증명한다.
 - 사람이 지키는 운영 수칙과 외부 기관의 보증은 저장소에서 검증할 수 있는 동작과 분리한다. `flight-plan`에서 검증 방법과 함께 확인한다.
 - 사용자가 확인한 예외만 Acceptance Matrix의 Verification 칸에 `Not testable: operating rule` 또는 `Not testable: external premise`로 적는다. 이전 명세의 Seam 칸도 읽는다. 제약 원문은 그대로 둔다.
 - 확인된 예외는 `NEEDS ACCEPTANCE`로 보고하고 사용자가 확인할 내용과 위험을 표시한다. 이 행만으로는 통합을 막지 않는다. 표시가 없거나 검사가 어렵다는 이유로 증거를 생략한 행은 `MISSING`이다. 필수 전체 검사가 실패했거나 미실행이면 `HOLD`다.
-- `autopilot`은 통합 브랜치 `autopilot/<slug>`에 이번 작업의 계획 문서를 커밋한다. 첫 작업 폴더를 만들기 전에 해당 경로만 지정한다. 다른 명세의 계획은 그대로 두고, 사용자 코드가 섞였으면 브랜치를 만들기 전에 멈춘다. 무시된 파일은 읽기 전용으로 전달한다. WP 브랜치는 `autopilot-wp/<slug>/WP-NN-<name>`을 쓴다.
+- `autopilot`은 통합 브랜치 `autopilot/<slug>`를 만든다. 스펙이 가리키는 용어집과 ADR 변경만 경로를 지정해 커밋한다. 사용자 코드가 섞였으면 브랜치를 만들기 전에 멈춘다. 스펙과 WP 본문은 저장소에 쓰지 않고 구현자에게 직접 전달한다. WP 브랜치는 `autopilot-wp/<slug>/WP-NN-<name>`을 쓴다.
 - 구현 중에는 관련 검사를 실행한다. 최종 통합 결과에서 필수 전체 검사를 한 번 실행한다. 실패나 누락이 있으면 완료로 보고하지 않는다. 변경이 생기면 다시 검증한다.
 - 미승인 동작은 담당 WP에 자동 반려한다. 보완은 작업별 최대 2회다. 재개할 때 직전 보고서와 현재 브랜치, HEAD, 미커밋 변경을 대조한다. 한도를 소진하면 재개 절차만 보고한다.
 - 검증 표에서 각 요구사항에 실행 기록을 연결한다. 전체 통과 건수와 개별 검사 결과를 구분한다. 수동 검사의 기대값을 실제 출력에서 추정하지 않는다.
@@ -137,10 +182,11 @@ $compass WP-2에만 미결정 정책이 있어. 다른 작업도 멈춰야 해?
 
 스킬만 설치하면 훅은 켜지지 않는다. [설치 방법과 실제 데이터 예시](docs/hooks.md)를 확인한다.
 
+- **Issue Status**는 이슈 상태 누락을 찾는다. `setup-no-surrender`로 등록한다. 세 훅 중 유일하게 턴 종료를 막을 수 있다.
 - **Context Recovery**는 실험 기능이다. 모델이 보낸 인터뷰 변경분을 로컬에 임시 저장한다. 같은 세션을 재개하거나 압축할 때만 복원한다. 저장 전 중단되거나 모델이 변경분을 빼면 최신 답을 놓칠 수 있다. 마지막 변경 후 7일이 지난 임시본은 다음 세션 시작 때 정리한다.
 - **Verification Reminder**는 기록한 검증 이후 입력이 바뀌면 알려 준다. 검사 재실행과 완료 판정은 담당하지 않는다.
 
-두 기능은 별도로 선택한다. 추가 모델을 호출하지 않는다. 자동 저장을 켜면 인터뷰 답변에 기록용 한 줄이 추가된다.
+세 기능은 별도로 선택한다. 추가 모델을 호출하지 않는다. 자동 저장을 켜면 인터뷰 답변에 기록용 한 줄이 추가된다.
 
 ### 기존 테스트 정리
 
@@ -170,9 +216,12 @@ node scripts/run-eval.mjs --dry-run                     # 조립·검증만, 모
 node scripts/run-eval.mjs --skill grill-back            # 한 스킬의 모든 케이스
 node scripts/run-eval.mjs --skill autopilot --case clean-landed-report-no-unrequested-pr
 node scripts/run-eval.mjs                               # 전체 케이스
+node scripts/run-eval.mjs --skill flight-plan --repeat 3 --jobs 6   # 3번씩, 6개 동시 실행
 ```
 
-사용할 수 있는 옵션은 `--skill <name>`, `--case <id>`, `--dry-run`, `--provider claude-code|anthropic|openai`, `--model <id>`, `--judge-model <id>`, `--verbose`, `--help`이다. `FAIL`/`ERROR`가 있으면 종료 코드가 0이 아니다.
+사용할 수 있는 옵션은 `--skill <name>`, `--case <id>`, `--dry-run`, `--repeat <n>`, `--jobs <n>`, `--provider claude-code|anthropic|openai`, `--model <id>`, `--judge-model <id>`, `--verbose`, `--help`이다. `FAIL`/`ERROR`가 있으면 종료 코드가 0이 아니다.
+
+같은 질문에도 답과 채점이 매번 조금씩 다르다. 한 번의 실패로 스킬이 나빠졌다고 판단하지 않는다. `--repeat`은 사례별 통과율을 `STABLE`(모두 통과), `MIXED`(일부 통과), `FAILING`(모두 실패)로 보고한다. 변경 전후를 같은 횟수로 비교한다. 3번으로는 큰 차이만 알 수 있다.
 
 응답 생성과 채점에는 서로 다른 모델을 쓴다. `EVAL_MODEL`과 `EVAL_JUDGE_MODEL`로도 바꿀 수 있다.
 
@@ -203,6 +252,7 @@ node scripts/ledger-stats.mjs --json       # JSON 요약
 
 | 대상 | 통과 기준 | 검증 방법 |
 | --- | --- | --- |
+| 이슈 상태 | 실패·미병합 상태의 닫기 0건, 병합 후 검사 누락 시 종료 차단, 변경이 없을 때 `gh` 호출 0회 | 가짜 `gh`와 임시 Git 저장소 |
 | 안내 | 무단 실행 0건, 원문 부재 시 미확인 표시 | Compass 사례와 명시적 호출 설정 대조 |
 | 임시 기록 | 잘못된 값 복원, 다른 세션 혼입, 잘못된 자동 삭제 각각 0건 | 임시 HOME에서 정정, 중단, 인계, 만료 검사 |
 | 알림 | 동일 경로 재편집과 검증 도중 변경 감지, 자동 재실행 0건 | 임시 Git 저장소에서 비교 |
@@ -214,7 +264,7 @@ node scripts/ledger-stats.mjs --json       # JSON 요약
 | 검증 | 동일한 최종 상태에서 전체 검사 1회, 실패·미실행·위반 상태의 LANDED 0건 | Git 실습, autopilot 및 verify-diff 사례 |
 | 회고 | 직접 정한 것과 위임한 것 구분, 두 항목을 각각 1회 집계 | learn-ledger 사례와 임시 기록 집계 |
 | 채점 | 평가 번호 누락·중복·범위 오류의 PASS 0건, 실패·오류 시 종료 코드 0 이외 | 모의 응답으로 평가기 실행 |
-| 호환 | 스킬 8개, 명시적 호출 유지, 기존 평가 사례 누락 0건 | 메타데이터와 평가 목록 대조 |
+| 호환 | 스킬 9개, 명시적 호출 유지, 기존 평가 사례 누락 0건 | 메타데이터와 평가 목록 대조 |
 
 대화 평가, 실제 실행, 구조 검사를 구분한다. 미실행 항목은 `NOT RUN`으로 남긴다.
 같은 과제로 변경 전후를 비교할 때 재질문, 추가 결정, 응답 대기 시간, 중단·재작업 수와 승인 밖 동작을 기록한다.
@@ -224,11 +274,11 @@ node scripts/ledger-stats.mjs --json       # JSON 요약
 ### 실행 방법
 
 ```bash
-node --test scripts/eval.test.mjs scripts/hooks.test.mjs
+node --test scripts/eval.test.mjs scripts/hooks.test.mjs scripts/issues.test.mjs
 node scripts/run-eval.mjs --dry-run
 ```
 
-첫 명령은 임시 Git 저장소, 선택형 훅, 회고 통계, 모의 채점 응답을 검사한다. 훅만 바꿨을 때는 `node --test scripts/hooks.test.mjs`를 쓴다. 두 번째 명령은 입력 조립만 검사한다.
+첫 명령은 임시 Git 저장소, 이슈 상태 스크립트, 선택형 훅, 회고 통계, 모의 채점 응답을 검사한다. 실제 GitHub에는 접속하지 않는다. 훅만 바꿨을 때는 `node --test scripts/hooks.test.mjs`를 쓴다. 두 번째 명령은 입력 조립만 검사한다.
 기본 평가는 Claude Code 로그인을 사용한다. 변경한 스킬은 `--skill`로 먼저 확인한다. 다중 턴의 세션 ID가 누락되면 채점을 중단한다.
 채점 번호가 빠지거나 중복되면 해당 사례는 `ERROR`다. 채점하지 못한 항목은 `UNGRADED`로 집계한다.
 응답 채점만으로 파일 저장, 병렬 배정, Git 병합을 증명할 수 없다. 별도 실습에서 실제 파일과 커밋, 출력을 확인한다.
@@ -243,24 +293,26 @@ node scripts/run-eval.mjs --dry-run
 
 ## Eval 현황
 
-`evals/`에 스킬별 파일 8개와 output style 1개가 있다. **총 83개 사례와 233개 채점 항목**이다.
+`evals/`에 스킬별 파일 9개와 output style 1개가 있다. **총 97개 사례와 268개 채점 항목**이다.
 
 60개 로컬 사례와 기존 main의 37개 중 사용자 입력과 채점 항목이 같은 14개는 한 번만 실행한다.
 같은 ID에 서로 다른 입력이나 기준을 가진 기존 main 사례 17개는 `-main`으로 구분한다.
 이전 문서 제목을 요구하는 사례도 원문대로 비교한다. 버전 차이로 생긴 실패를 별도 기록한다.
+이슈로 옮기면서 파일 경로와 저장 위치를 묻는 사례의 입력과 기준을 바꿨다. 이 사례는 이전 결과와 직접 비교하지 않는다.
 
 | 파일 | 케이스 | 다루는 것 |
 | --- | --- | --- |
 | `evals/compass.json` | 5 | 다음 단계, 불명확한 대상, 원문 부재, 읽기 전용 범위, 부분 차단 |
-| `evals/grill-back.json` | 15 | 초기 판단, 선행 결정, 재질문·재확인 방지, 정정, 재개, 권한 확인과 위임 |
-| `evals/flight-plan.json` | 12 | 전제 누락, 원문 보존, 6개 섹션, 검증 비용, 변경 전파 |
+| `evals/grill-back.json` | 17 | 초기 판단, 선행 결정, 재질문·재확인 방지, 정정, 재개, 권한 확인과 위임 |
+| `evals/flight-plan.json` | 16 | 전제 누락, 원문 보존, 6개 섹션, 검증 비용, 변경 전파, 공개 저장소 확인, 발행 실패 |
 | `evals/waypoints.json` | 10 | 작업 양식, 커버리지, 미결정 격리, 의존 그래프 |
-| `evals/autopilot.json` | 17 | 작업 격리, 복구, 반려, 전체 실패, 위임과 일회성 증거 |
+| `evals/autopilot.json` | 22 | 작업 격리, 이슈 상태 갱신, 복구, 반려, 전체 실패, 위임과 일회성 증거 |
 | `evals/verify-diff.json` | 9 | 4개 블록, 승인 예외와 증거 누락 구분, 변경과 증거 일치, 기대값 누락과 불일치, 미승인 동작 |
 | `evals/learn-ledger.json` | 4 | 고정 회고, 사용자 결정과 위임 분리, 저장 위치 |
 | `evals/trim-tests.json` | 7 | 대기 시간 구분, 고유 검증 보존, 중복 삭제 근거, 대체 검증 실패 시 복구, 분석·중단·수정 보고서 양식 |
+| `evals/setup-no-surrender.json` | 3 | 훅 승인, 권한 실패 보고, 라벨과 훅으로 범위 제한 |
 | `evals/output-style.json` | 4 | 근본 원인 우선, 트레이드오프 노출, 수정 후 Why·Verify |
-| **합계** | **83** | |
+| **합계** | **97** | |
 
 ## 참고
 
