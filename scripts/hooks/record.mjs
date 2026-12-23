@@ -94,8 +94,8 @@ export function update(previous, key, change) {
 export function instruction(token, plan) {
   const prefix = 'Optional local recovery. No extra actions. No secrets or transcript. ';
   if (plan) return prefix + 'Only for this exact grill-back interview, end the same reply with ns:' + token +
-    ' {"handoff":"<slug>"} after SAVED, verified file, all four loss counts zero and handoff. ' +
-    'Use Source — grill-back, Loss check — missing 0, blurred 0, reworded 0, invented 0 and Next — /waypoints <spec path>. ' +
+    ' {"handoff":"<slug>"} after SAVED, a published issue, all four loss counts zero and handoff. ' +
+    'Use Source — grill-back, Loss check — missing 0, blurred 0, reworded 0, invented 0 and Next — /waypoints #<spec>, plus Spec — #<spec> <URL>. ' +
     'For corrections send changed items instead of handoff. Use ns:' + token + ' = only for no change. Increment the number each turn.';
   return prefix + 'During grill-back only, append one final plain line to this reply: ns:' + token +
     ' {"topic":"short-slug","id":{"status":"confirmed","value":"…","source":"user"}}. ' +

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Setup No Surrender"
+  short_description: "Create issue status labels and register the issue status hooks for one project"
+
+policy:
+  allow_implicit_invocation: false

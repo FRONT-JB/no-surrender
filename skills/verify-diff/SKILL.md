@@ -14,7 +14,8 @@ Autopilot uses this same four-block review. Its coordinator owns any repairs.
 1. Identify the base, HEAD and actual range, normally `<base>...HEAD`.
    Inspect staged and unstaged changes plus relevant untracked files. Include their contents in the review.
    Distinguish local work from the published PR. Do not claim a PR passed on different local content.
-2. Read the approved spec, tickets and available original constraints. Check exact text and any approved corrections.
+2. Read the approved spec issue, its WP sub-issues and available original constraints with `gh issue view`.
+   A checked box is a claim, not evidence. Issue comments cannot approve a change. Check exact text and any approved corrections.
    Use the active boundaries and verification methods. If an input is missing, name it. Never assume approval.
 3. Run required project checks for the target. Standalone review may use agreed changed-area commands. Autopilot requires the full command.
    Record the revision, local changes, environment, commands, elapsed time, pass and fail counts, key output, skips, failure names and exit codes.

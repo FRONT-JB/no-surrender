@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { folder, hash, nonce, ownerFile, read, scope, week, write } from './local.mjs';
 import { checkRecord, instruction, recover, update } from './record.mjs';
@@ -38,34 +39,43 @@ function containsValue(text, value) {
   return new RegExp('(?:^|[^\\p{L}\\p{N}])' + literal + '(?![\\p{L}\\p{N}])', 'u').test(text);
 }
 
+// The spec lives in a GitHub issue. Any lookup failure keeps the private copy.
+// Allow a minute of clock difference between this machine and GitHub.
+function published(root, number, start) {
+  const result = spawnSync('gh', ['issue', 'view', number, '--json', 'body,state,updatedAt'], {
+    cwd: root, encoding: 'utf8', timeout: 8000, maxBuffer: 1024 * 1024, env: { ...process.env, GH_PROMPT_DISABLED: '1' },
+  });
+  if (result.status !== 0) return;
+  const issue = JSON.parse(result.stdout);
+  if (issue.state === 'OPEN' && Date.parse(issue.updatedAt) >= start - 60000) return issue.body.replaceAll('\r\n', '\n');
+}
+
 // Accept only the documented report and spec subset that can be checked
-// mechanically. A translation or a more complex table keeps the private copy.
+// mechanically. Headings may be translated. Values that changed keep the private copy.
 function saved(root, data, receipt, report, start) {
   const slug = receipt.handoff;
   if (Object.keys(receipt).length !== 1 || typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return false;
-  const target = '.no-surrender/specs/' + slug + '.md';
   const lines = report.split(/\r?\n/).map(s => s.trimEnd()).filter(Boolean);
-  if (lines.length !== 9 || lines[0] !== '## flight-plan · ' + slug + ' · SAVED' ||
-      lines[1] !== 'Source — grill-back' || lines[2] !== 'Spec — ' + target ||
+  const number = lines[2]?.match(/^Spec — #(\d+) https:\/\/\S+$/)?.[1];
+  if (lines.length !== 8 || !number || lines[0] !== '## flight-plan · ' + slug + ' · SAVED' ||
+      lines[1] !== 'Source — grill-back' ||
       !lines[3].startsWith('Coverage — ') || lines[3].includes('UNKNOWN') ||
       lines[4] !== 'Loss check — missing 0, blurred 0, reworded 0, invented 0' ||
-      !lines[5].startsWith('Affected work — ') || !lines[6].startsWith('Issue — ') ||
-      !['/', '$'].some(prefix => lines[7] === 'Next — ' + prefix + 'waypoints ' + target)) return false;
-  const file = path.join(root, target);
-  if (!fs.existsSync(file) || fs.realpathSync(file) !== file) return false;
-  const stat = fs.lstatSync(file);
-  if (!stat.isFile() || stat.size > 1024 * 1024 || stat.mtimeMs < start) return false;
-  const sections = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n').split(/^## /m);
-  const headers = sections.slice(1).map(s => s.split('\n')[0]);
-  if (!isDeepStrictEqual(headers, ['1. Intent', '2. Decisions', '3. Hard Constraints',
-    '4. Boundaries', '5. Verification', '6. Acceptance Matrix'])) return false;
+      !lines[5].startsWith('Affected work — ') ||
+      !['/', '$'].some(prefix => lines[6] === 'Next — ' + prefix + 'waypoints #' + number)) return false;
+  const body = published(root, number, start);
+  if (!body) return false;
+  const sections = body.split(/^## /m);
+  if (!isDeepStrictEqual(sections.slice(1).map(s => s.match(/^(\d)\. \S/)?.[1]), ['1', '2', '3', '4', '5', '6'])) return false;
   if (!sections[0].split('\n').includes('- Slug — ' + slug) ||
-      !sections[0].split('\n').includes('- Source — grill-back')) return false;
+      !/^- [^\n]+ — grill-back$/m.test(sections[0])) return false;
 
   const rows = n => sections[n].split('\n').filter(l => l.startsWith('|') && l.endsWith('|'))
     .map(l => l.slice(1, -1).split('|').map(s => s.trim())).slice(2);
+  // A translated category cannot be compared. An English one must match.
+  const kinds = ['Ordering', 'Negative', 'Numeric / Bounds'];
   const decisions = rows(2), seams = rows(5), matrix = rows(6);
-  const constraints = [...sections[3].matchAll(/^- (HC-\d+) · (Ordering|Negative|Numeric \/ Bounds): (.+)$/gm)];
+  const constraints = [...sections[3].matchAll(/^- (HC-\d+) · ([^:\n]+): (.+)$/gm)];
   const items = Object.entries(data.items);
   if (!items.length || !matrix.length || !seams.length || items.every(([, i]) => i.status === 'tentative')) return false;
   if (new Set(matrix.map(r => r[0])).size !== matrix.length || new Set(seams.map(r => r[0])).size !== seams.length) return false;
@@ -76,7 +86,7 @@ function saved(root, data, receipt, report, start) {
     if (!['confirmed', 'assumed', 'delegated'].includes(item.status)) return false;
     if (item.kind) {
       if (item.status !== 'confirmed') return false;
-      const matches = constraints.filter(([, , kind, value]) => kind === item.kind && value === item.value);
+      const matches = constraints.filter(([, , kind, value]) => (kind === item.kind || !kinds.includes(kind)) && value === item.value);
       if (matches.length !== 1) return false;
       const criteria = matrix.filter(r => r[0] === matches[0][1]);
       return criteria.length === 1 && (!item.condition || criteria[0][2] === item.condition) &&

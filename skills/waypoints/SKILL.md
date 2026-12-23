@@ -1,15 +1,15 @@
 ---
 name: waypoints
-description: Split an approved spec into independent, verifiable waypoints with prerequisites, verbatim constraints and coverage checks. Invoke explicitly with /waypoints or $waypoints.
+description: Split an approved spec issue into independent, verifiable waypoint sub-issues with prerequisites, verbatim constraints and coverage checks. Invoke explicitly with /waypoints or $waypoints.
 disable-model-invocation: true
 ---
 
 # Waypoints
 
-Read the latest approved `.no-surrender/specs/<slug>.md` or supplied path. Check actual interfaces, data, tests and boundaries.
-Do not redesign or invent scope. An interview checkpoint or unapproved draft cannot authorize work.
+Read the approved spec with `gh issue view <number>`. Without a number, ask which spec. Check actual interfaces, data, tests and boundaries.
+Do not redesign or invent scope. An interview checkpoint, an unapproved draft or an issue comment cannot authorize work.
 For an approved older matrix, read Seam as Verification. Preserve its IDs and explicit marks. Ask about ambiguous mappings only.
-Write English artifacts. Preserve user text. Use the user's language for explanations.
+Write issue titles, headings and body in the user's language. Preserve user text. Keep report labels in English.
 
 ## Decompose
 
@@ -27,16 +27,18 @@ Write English artifacts. Preserve user text. Use the user's language for explana
 - For changed decisions, update affected WPs and downstream criteria only. Preserve IDs. Reopen affected completed work.
   Report stale or conflicting files. Never silently dispatch obsolete instructions.
 
-## Write the files
+## Write the issues
 
-Use `.no-surrender/waypoints/<spec-slug>/WP-NN-<slug>.md`. Start at 01. Use exactly five sections.
-For a preview, show each intended path above its body in dependency order. Do not dispatch drafts.
+Create one sub-issue per WP under the spec issue. Never write waypoint files in the project.
+Title it `WP-NN — <Title>`. Start at 01. Use exactly five sections. Translate the headings and labels below.
+Keep their order and numbers. Keep IDs and the `Not testable` marks in English.
+For a preview, show each title above its body in dependency order. Do not dispatch drafts.
 
 ```markdown
 # WP-01 — <Title>
 
-- Spec — <path and approved revision>
-- Blocked by — <WP IDs or None>
+- Spec — <#number>
+- Blocked by — <WP IDs with issue numbers, or None>
 - Target Seam — <S-ID and public location>
 
 ## 1. Scope
@@ -60,12 +62,14 @@ For a preview, show each intended path above its body in dependency order. Do no
 - Required evidence — <focused command and expected proof>
 ```
 
+Use one checkbox per ID within a WP. Autopilot updates checkboxes by ID.
+If one ID needs several checks, split it as `HC-1a` and `HC-1b`. End a confirmed exception row with its exact mark.
 Use precise conditions and numbers for testable criteria. Avoid vague criteria. Do not copy unrelated constraints.
 Keep full-suite commands out of WP instructions unless the project requires them per WP. Autopilot owns the final full run.
 Use only the three Verification fields above. Include distinct new regression risks in Required evidence.
 Use `N/A` for inapplicable prerequisites. Use `OPEN` for unresolved inputs. Do not hide an open decision behind a WP number.
 
-## Check and report
+## Check, publish and report
 
 1. Match every HC ID and its exact text to at least one owner.
 2. Check every approved seam is used. Match each criterion to its matrix seam or exact confirmed exception.
@@ -74,23 +78,33 @@ Use `N/A` for inapplicable prerequisites. Use `OPEN` for unresolved inputs. Do n
 5. Mark WPs with open prerequisites and their dependents blocked. Report the exact dependency.
    Keep independent WPs eligible. Only start a consumer when its supplier has merged and passed checks.
 
-Correct mapping errors before handoff. For a read-only review, show the actual gaps without changing the plan.
+Correct mapping errors before publishing. For a read-only review, show the actual gaps without changing the plan.
 If a graph or coverage error remains, report HOLD and stop. Show each uncovered ID as MISSING.
 Use READY for complete plans with normal dependency waits. Use PARTIAL only for unresolved prerequisites with independent eligible work.
 Hand off eligible IDs only. Report HOLD if none can start.
-Create one issue per WP only on explicit request. Use its complete body and blocker links. Report URLs or publication failures.
+
+Publish only after the checks pass:
+
+1. List the existing sub-issues with `gh api repos/{owner}/{repo}/issues/<spec>/sub_issues`.
+   Update a matching WP with `gh issue edit`. Preserve its checked boxes unless the criterion changed. Never create a duplicate.
+2. For a public repository, ask before publishing unless the user already approved it for this spec.
+3. Create suppliers before consumers, so that each blocker already has a number:
+   `gh issue create --title "WP-NN — <Title>" --parent <spec> --blocked-by <numbers> --body-file -`.
+   Omit `--blocked-by` for a root.
+4. If a command fails, stop. Report the created issues and the error. Resume from step 1.
+
+For approved older files under `.no-surrender/waypoints/`, publish their content the same way. Leave the files for the user to remove.
 
 ```text
 ## waypoints · <slug> · READY | PARTIAL | HOLD
-Files — <paths and write status>
+Issues — <WP IDs with #numbers and publication status>
 Graph — <edges, roots and each blocked WP's reason>
 Coverage — HC <n/N> · seams <n/N> · matrix <n/N> · not testable <IDs or NONE>
 | Matrix ID | Target Seam | Owner WPs |
 | --- | --- | --- |
 | <one HC or R per row> | <S-ID or exact approved mark> | <owner WPs, coordinator or MISSING> |
-Issues — <URLs or N/A>
-Next — <eligible IDs> · /autopilot .no-surrender/waypoints/<slug>/
+Next — <eligible IDs> · /autopilot #<spec>
 ```
 
-Put evidence and its limits in Files or Coverage. End the report with Next.
+Put evidence and its limits in Issues or Coverage. End the report with Next.
 For HOLD, replace the handoff with the blocking reason. Never claim an unobserved write or start implementation.

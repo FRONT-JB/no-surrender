@@ -15,13 +15,13 @@ const valid = ['codex', 'claude'].includes(client) && flags.length &&
 function config() {
   const command = [cli, 'event', client, ...flags].join(' ');
   const hooks = {};
-  const add = (name, matcher) => {
-    hooks[name] = [{ matcher, hooks: [{ type: 'command', command, timeout: 5 }] }];
+  const add = (name, matcher, timeout = 5) => {
+    hooks[name] = [{ matcher, hooks: [{ type: 'command', command, timeout }] }];
   };
   add('UserPromptSubmit');
   if (recovery) {
     add('SessionStart', '^(startup|resume|compact)$');
-    add('Stop');
+    add('Stop', undefined, 15); // The spec handoff reads one GitHub issue.
   }
   if (reminder) add('PostToolUse', '^(Bash|Write|Edit|MultiEdit|NotebookEdit|apply_patch|shell_command|exec_command)$');
   return { hooks };

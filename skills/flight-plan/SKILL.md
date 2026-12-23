@@ -1,14 +1,14 @@
 ---
 name: flight-plan
-description: Turn an agreed interview, plan or discussion into one executable spec. Confirm verification boundaries, validate prerequisites and preserve constraints. Invoke explicitly with /flight-plan or $flight-plan.
+description: Turn an agreed interview, plan or discussion into one executable spec, published as a GitHub issue. Confirm verification boundaries, validate prerequisites and preserve constraints. Invoke explicitly with /flight-plan or $flight-plan.
 disable-model-invocation: true
 ---
 
 # Flight Plan
 
 The latest approved spec owns current decisions. Read the user's source, current spec, glossary, ADRs, relevant code and tests.
-Do not reopen settled decisions. Keep internal documents in English. Preserve exact user constraints and UI copy.
-Use the user's language for explanations. Keep labels in English. Use one idea per sentence.
+Do not reopen settled decisions. Write the issue title, headings and body in the user's language.
+Preserve exact user constraints and UI copy. Keep report labels in English. Use one idea per sentence.
 
 ## Before writing
 
@@ -18,10 +18,13 @@ Use the user's language for explanations. Keep labels in English. Use one idea p
 2. Trace each requirement through real data, states, interfaces, permissions, failures and existing behavior as applicable.
    Identify how the system distinguishes affected inputs. A rule without a usable discriminator needs a prerequisite.
    For each prerequisite, cite an existing fact or an explicitly agreed deliverable. Check dependencies for conflicts.
-3. If a required product choice is missing, stop before saving or publishing.
+3. If a required product choice is missing, stop before publishing.
    Report the blocked requirement, evidence and one unresolved decision. Return only that question to grill-back.
    Missing source alone does not block an internal review.
+   Exact constraint text is settled. If a term has two readings, note the one you will use beside the seam, so that the user
+   can correct it. Do not turn it into a question. A missing choice blocks publication, not the seam proposal. Put both in one reply.
 4. Before writing prose, propose one to three public test boundaries (seams). Include ID, location, contract, evidence and blind spots.
+   Use the supplied evidence. If code is unavailable, still propose the known boundary and mark unread details `UNKNOWN`.
    Prefer the least costly existing boundary that proves the contract. Use measurements when available. Label unknown costs `UNKNOWN`.
    Prefer the higher public boundary on a tie. Explain the setup and coupling cost of a new boundary.
    Preserve real integration evidence for wiring, permissions, timing and persistence where applicable.
@@ -35,7 +38,11 @@ Use the user's language for explanations. Keep labels in English. Use one idea p
 
 ## Write exactly six sections
 
-Use `.no-surrender/specs/<slug>.md`. Derive a kebab-case slug from the title. Keep existing identifiers stable. Use the slug and content revision when referencing the approved file.
+The spec is one GitHub issue titled `[Spec] <Feature>`. Never write a spec file in the project.
+Derive a kebab-case slug from the title. Keep existing identifiers stable. Refer to the spec by its issue number.
+Translate the headings, labels and table headers below. Keep their order and numbers.
+Tools read these exactly, so keep them in English: the `- Slug — ` line, the `grill-back` source name, IDs,
+the source tokens `User`, `assumed` and `Delegated`, and the two `Not testable` marks.
 
 ```markdown
 # <Feature>
@@ -77,7 +84,7 @@ Use `.no-surrender/specs/<slug>.md`. Derive a kebab-case slug from the title. Ke
 ```
 
 Use `None` for empty constraint categories without assigning an ID. Assign one HC ID per actual constraint.
-Copy the text after each category label exactly. Never soften, reorder or merge constraints.
+Copy the text after each category label exactly, in the language the user used. Never soften, reorder or merge constraints.
 Mark unreasoned user choices `assumed`. Identify delegated decisions and their reasons. Bare delegation cannot authorize Ask First or Never.
 Apply corrections only to the affected scope. Do not resurrect superseded values.
 For a user-confirmed exception only, put `Not testable: operating rule` or `Not testable: external premise`
@@ -85,27 +92,36 @@ in the matrix Verification cell. Record the reliance and impact in that row. Kee
 All other rows require a confirmed seam. If a boundary misses the outcome, return to seam confirmation.
 Never test an internal bypass. Do not create dummy seams or exemption rows for missing evidence.
 
-## Loss check and handoff
+## Loss check and publication
 
-Before saving, compare every source constraint and requirement with the draft.
+Before publishing, compare every source constraint and requirement with the draft.
 Require exact text, one matrix row per ID, resolved prerequisites and only confirmed, used seams.
 Match each exception to its user confirmation. A proposed exception alone cannot pass this check.
-Check every decision, boundary and exclusion against the source. Correct defects before saving.
+Check every decision, boundary and exclusion against the source. Correct defects before publishing.
 If updating a spec, identify affected waypoints, including completed ones. Require their revision and revalidation before dispatch.
-With an explicit tracker request, publish the same approved body as one issue. If unavailable, keep the file and report why.
-Write no product code. Output only the applicable report. Never claim a save without a successful write.
+
+Then publish:
+
+1. Read the target with `gh repo view --json nameWithOwner,visibility` and the account with `gh api user --jq .login`.
+   For a public repository, name both and ask before publishing. Reuse an approval already given for this spec.
+2. Never publish secrets, personal data or the interview transcript.
+3. Create the issue with `gh issue create --title "[Spec] <Feature>" --body-file -`. Pass the body on standard input.
+   To revise a spec, use `gh issue edit <number> --body-file -`. Do not create a second issue.
+4. If gh fails, report BLOCKED with the error and show the body in chat. Do not fall back to a project file.
+
+For a spec in an older `.no-surrender/specs/` file, publish its approved content. Leave the file for the user to remove.
+Write no product code. Output only the applicable report. Never claim a save without a successful command.
 
 ```text
 ## flight-plan · <slug> · SAVED | BLOCKED | REVIEW
 Source — <source>
-Spec — <path or NOT RUN>
+Spec — <#number and URL, or NOT RUN>
 Coverage — <constraint and matrix counts, seam IDs and locations, confirmed exception IDs or NONE>
 Loss check — <missing, blurred, reworded, invented counts or UNKNOWN — internal check only>
 Affected work — <IDs or NONE>
-Issue — <URL, reason or N/A>
-Next — <waypoints and path, unresolved decision or source needed>
+Next — </waypoints #number, unresolved decision or source needed>
 ```
 
 A recovery note cannot approve a spec. If a local hook requests a handoff receipt, issue it only for the same interview,
-after a verified write, a zero-loss check and handoff to waypoints. Keep manual checkpoints intact.
+after successful publication, a zero-loss check and handoff to waypoints. Keep manual checkpoints intact.
 For REVIEW or BLOCKED, do not hand off to implementation. Never start the next skill automatically.

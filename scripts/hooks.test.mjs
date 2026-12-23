@@ -164,12 +164,22 @@ test('R4: only a matching saved, checked handoff or seven days of inactivity ret
     limit: { ...value('7 days'), kind: 'Numeric / Bounds', condition: 'free tier' },
     free: { ...value('Expire queued events'), condition: 'free tier' },
     pro: { ...value('Retain queued events'), condition: 'pro tier' } });
-  const spec = '.no-surrender/specs/b.md';
-  const report = ['## flight-plan · b · SAVED', 'Source — grill-back', 'Spec — ' + spec,
+  // An offline gh serves the published issue.
+  const issue = path.join(home, 'issue.json');
+  const bin = path.join(home, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'gh'), `#!/usr/bin/env node
+    if (process.argv.slice(2, 5).join(' ') !== 'issue view 7') process.exit(1);
+    process.stdout.write(require('node:fs').readFileSync(${JSON.stringify(issue)}));`, { mode: 0o700 });
+  const searchPath = process.env.PATH;
+  process.env.PATH = bin + path.delimiter + searchPath;
+  t.after(() => { process.env.PATH = searchPath; });
+  const publish = (body, extra) => fs.writeFileSync(issue,
+    JSON.stringify({ body, state: 'OPEN', updatedAt: new Date().toISOString(), ...extra }));
+  const report = ['## flight-plan · b · SAVED', 'Source — grill-back', 'Spec — #7 https://github.com/o/r/issues/7',
     'Coverage — 1 constraint, 2 matrix rows, S-1 at GET /queue',
     'Loss check — missing 0, blurred 0, reworded 0, invented 0',
-    'Affected work — NONE', 'Issue — N/A', 'Next — /waypoints ' + spec].join('\n');
-  fs.mkdirSync(path.dirname(path.join(cwd, spec)), { recursive: true });
+    'Affected work — NONE', 'Next — /waypoints #7'].join('\n');
   const body = [
     '# B', '- Slug — b', '- Source — grill-back', '- Repo context — None', '## 1. Intent', '- Problem — ' + problem,
     '- Expected outcome — ' + outcome, '- Success criteria — Free accounts expire events at the agreed limit.',
@@ -184,11 +194,11 @@ test('R4: only a matching saved, checked handoff or seven days of inactivity ret
     '| R-1 | Paid retention | pro tier | Retain queued events | S-1 |',
   ].join('\n');
   let seq = 1;
-  const attempt = (content, status = report) => {
+  const attempt = (content, status = report, extra) => {
     const hint = submit('/flight-plan');
     seq++;
     assert.ok(hint.includes(key + '.' + seq));
-    if (content) fs.writeFileSync(path.join(cwd, spec), content);
+    if (content) publish(content, extra);
     const receipt = n => status + '\nns:' + key + '.' + n + ' {"handoff":"b"}';
     event('Stop', { last_assistant_message: receipt(seq - 1) });
     assert.equal(files().length, 2);
@@ -206,7 +216,12 @@ test('R4: only a matching saved, checked handoff or seven days of inactivity ret
   assert.equal(files().length, 2);
   for (const state of ['REVIEW', 'BLOCKED']) assert.match(attempt(body, report.replace('SAVED', state)), /retained/);
   assert.match(attempt(body, report.replace('missing 0', 'UNKNOWN')), /retained/);
-  assert.equal(attempt(body), undefined);
+  for (const extra of [{ state: 'CLOSED' }, { updatedAt: '2020-01-01T00:00:00Z' }]) assert.match(attempt(body, report, extra), /retained/);
+  assert.match(attempt(body.replace('Numeric / Bounds', 'Negative')), /retained/);
+  // Headings and categories follow the user's language. Values and IDs do not change.
+  const korean = body.replace('1. Intent', '1. 의도').replace('3. Hard Constraints', '3. 지켜야 할 제약')
+    .replace('- Source —', '- 출처 —').replace('Numeric / Bounds', '수치와 한도');
+  assert.equal(attempt(korean.replaceAll('\n', '\r\n')), undefined);
   assert.equal(files().length, 1);
   assert.ok(files()[0].includes(first));
   fs.utimesSync(files()[0], 1, 1);
@@ -316,7 +331,7 @@ test('Both clients: explicit config only, no blocked events or on-by-default ski
   assert.ok(!fs.existsSync(path.join(home, '.claude')));
   assert.ok(!fs.existsSync(path.join(home, '.codex')));
   const skills = fileURLToPath(new URL('../skills/', import.meta.url));
-  assert.equal(fs.readdirSync(skills).filter(name => !name.startsWith('.')).length, 8);
+  assert.equal(fs.readdirSync(skills).filter(name => !name.startsWith('.')).length, 9);
   for (const name of fs.readdirSync(skills).filter(name => !name.startsWith('.'))) {
     assert.match(fs.readFileSync(path.join(skills, name, 'SKILL.md'), 'utf8'), /^disable-model-invocation: true$/m);
     assert.match(fs.readFileSync(path.join(skills, name, 'agents/openai.yaml'), 'utf8'), /^  allow_implicit_invocation: false$/m);
