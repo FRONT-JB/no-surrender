@@ -9,8 +9,7 @@
 //   node scripts/run-eval.mjs --skill autopilot --case clean-landed-report-no-unrequested-pr
 //   node scripts/run-eval.mjs                                  (every case, on the Claude Code login)
 //
-// Options: --skill <name>  --case <id>  --dry-run  --provider claude-code|anthropic|openai
-//          --model <id>  --judge-model <id>  --verbose  --help
+// Options: see --help.
 
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
