@@ -14,19 +14,14 @@ If it is missing, report BLOCKED and ask the user to install the `autopilot` ski
 
 ## 1. Labels
 
-1. Ask whether to add the 11 optional type and priority labels. The two status labels are always needed.
-2. Run `node <script> labels`, or `node <script> labels --all` for the optional set.
+1. Run `node <script> labels`. It creates the two status labels if they are missing.
    It prints the gh account, the repository and one line per label: EXISTS, CREATED or FAILED.
-3. On an error, stop. Show the account and the exact message. Never switch accounts, log in or change repository settings yourself.
+2. On an error, stop. Show the account and the exact message. Never switch accounts, log in or change repository settings yourself.
 
 ## 2. Hooks
 
-1. Identify the client in use. Set up another client only on request.
-
-   | Client | Command | File |
-   | --- | --- | --- |
-   | Claude Code | `node <script> config claude` | `.claude/settings.local.json` |
-   | Codex | `node <script> config codex` | `.codex/hooks.json` |
+1. Identify the client in use. Set up another client only on request. Run `node <script> config` to print the entries.
+   Both clients use the same entries. Claude Code reads `.claude/settings.local.json`. Codex reads `.codex/hooks.json`.
 
 2. Explain the effect in two sentences. `PostToolUse` updates labels when a waypoint branch appears.
    `Stop` can keep a turn open once per difference, when merged work has no recorded check or a report disagrees with the issues.

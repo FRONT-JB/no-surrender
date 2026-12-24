@@ -26,20 +26,20 @@ Write issue titles, headings and body in the user's language. Preserve user text
 - Reuse existing checks for unchanged behavior. Extend them for new cases. State the distinct failure each retained check protects.
 - Keep the agreed method and retention. Never replace a required integration with a mock.
 - For changed decisions, update affected WPs and downstream criteria only. Preserve IDs. Reopen affected completed work.
-  Report stale or conflicting files. Never silently dispatch obsolete instructions.
+  Report stale or conflicting issues. Never silently dispatch obsolete instructions.
 
 ## Write the issues
 
 Create one sub-issue per WP under the spec issue. Never write waypoint files in the project.
 Title it `WP-NN — <Title>`. Start at 01. Use exactly five sections. Translate the headings and labels below.
 Keep their order and numbers. Keep IDs and the `Not testable` marks in English.
-For a preview, show each title above its body in dependency order. Do not dispatch drafts.
+The issue relation holds the blockers. Do not repeat them in the body.
+For a preview, show each title and its blockers above its body in dependency order. Do not dispatch drafts.
 
 ```markdown
 # WP-01 — <Title>
 
 - Spec — <#number>
-- Blocked by — <WP IDs with issue numbers, or None>
 - Target Seam — <S-ID and public location>
 
 ## 1. Scope
@@ -86,8 +86,10 @@ Hand off eligible IDs only. Report HOLD if none can start.
 
 Publish only after the checks pass:
 
-1. List the existing sub-issues with `gh api repos/{owner}/{repo}/issues/<spec>/sub_issues`.
-   Update a matching WP with `gh issue edit`. Preserve its checked boxes unless the criterion changed. Never create a duplicate.
+1. List the existing sub-issues:
+   `gh api "repos/{owner}/{repo}/issues/<spec>/sub_issues?per_page=100" --jq '.[] | [.number, .state, .title] | @tsv'`.
+   Read only a matching WP that needs an edit, with `gh issue view <number> --json body,blockedBy`. Update it with `gh issue edit`.
+   Change blockers with `--add-blocked-by` and `--remove-blocked-by`. Preserve its checked boxes. Never create a duplicate.
 2. For a public repository, ask before publishing unless the user already approved it for this spec.
 3. Create suppliers before consumers, so that each blocker already has a number:
    `gh issue create --title "WP-NN — <Title>" --parent <spec> --blocked-by <numbers> --body-file -`.
