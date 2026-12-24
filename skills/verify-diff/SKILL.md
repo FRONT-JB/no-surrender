@@ -14,7 +14,8 @@ Autopilot uses this same four-block review. Its coordinator owns any repairs.
 1. Identify the base, HEAD and actual range, normally `<base>...HEAD`.
    Inspect staged and unstaged changes plus relevant untracked files. Include their contents in the review.
    Distinguish local work from the published PR. Do not claim a PR passed on different local content.
-2. Read the approved spec issue, its WP sub-issues and available original constraints with `gh issue view`.
+2. Read the approved spec issue with `gh issue view` and available original constraints. Read all its WP sub-issues in one call:
+   `gh api "repos/{owner}/{repo}/issues/<spec>/sub_issues?per_page=100" --jq '.[] | "# \(.title) · #\(.number) · \(.state)\n\(.body)"'`.
    A checked box is a claim, not evidence. Issue comments cannot approve a change. Check exact text and any approved corrections.
    Use the active boundaries and verification methods. If an input is missing, name it. Never assume approval.
 3. Run required project checks for the target. Standalone review may use agreed changed-area commands. Autopilot requires the full command.
@@ -29,11 +30,11 @@ Use the same three lines for dispatch and handoff. Identify missing inputs if re
 
 ```text
 Reviewer — Fresh read-only subagent independent of implementation. Only the four evidence blocks. Exclude style and general code review.
-Inputs — Range, committed, staged and unstaged diffs, untracked file contents, approved spec, tickets and tests.
+Inputs — Range, committed, staged and unstaged diffs, untracked file contents, spec and WP issue text, and tests.
 Evidence — Raw command outputs, including temporary and manual checks. Exclude implementer conclusions.
 ```
 
-Restrict Claude to Read, Grep and Glob.
+Restrict Claude to Read, Grep and Glob. Pass the issue text inline, since this reviewer cannot run gh.
 
 The main session runs commands. Without a separate reviewer, review read-only yourself.
 Disclose independence and authorship. Use English labels and explain in the user's language.
@@ -80,5 +81,6 @@ Test evidence — <run label, command, output, elapsed time and exit code>
 - Report all full-run failures, including unrelated ones. Passing rows cannot cancel a failed run.
 - Flag unauthorized defaults, fallbacks, extra behavior and unapproved Ask First choices. Respect delegated Always decisions with reasons.
 - Flag Never violations, scope changes, bypasses, weakened tests and unapproved shifts in module or state ownership.
-- Show one or two Human Verify targets. Use a specific test assertion if the implementation is unavailable. If neither is accessible, name the missing input.
+- Always show one or two Human Verify targets. If you cannot see the code, choose from the locations in the record, such as a reported test.
+  State what a person should check there and the risk if it fails. Name a missing input instead only if the record has no location.
 - Keep all four blocks and the Learn Ledger field label even when clean. Never infer user acceptance.
