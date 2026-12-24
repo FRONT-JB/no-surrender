@@ -33,6 +33,8 @@ If it is missing, report BLOCKED and ask the user to install the `autopilot` ski
 ## 3. Confirm
 
 Read the settings file again and compare it with the `config` output. A new session is needed to load the hooks.
+Codex also ignores project hooks until the user trusts the project and approves both hooks in `/hooks`. Tell a Codex user to do this.
+Never approve them yourself or bypass the review.
 The first `/autopilot` run confirms them with `Issue hooks active`. Do not claim that the hooks work before that.
 
 ```text
