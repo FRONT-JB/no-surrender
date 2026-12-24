@@ -72,8 +72,6 @@ function saved(root, data, receipt, report, start) {
 
   const rows = n => sections[n].split('\n').filter(l => l.startsWith('|') && l.endsWith('|'))
     .map(l => l.slice(1, -1).split('|').map(s => s.trim())).slice(2);
-  // A translated category cannot be compared. An English one must match.
-  const kinds = ['Ordering', 'Negative', 'Numeric / Bounds'];
   const decisions = rows(2), seams = rows(5), matrix = rows(6);
   const constraints = [...sections[3].matchAll(/^- (HC-\d+) · ([^:\n]+): (.+)$/gm)];
   const items = Object.entries(data.items);
@@ -86,7 +84,7 @@ function saved(root, data, receipt, report, start) {
     if (!['confirmed', 'assumed', 'delegated'].includes(item.status)) return false;
     if (item.kind) {
       if (item.status !== 'confirmed') return false;
-      const matches = constraints.filter(([, , kind, value]) => (kind === item.kind || !kinds.includes(kind)) && value === item.value);
+      const matches = constraints.filter(([, , kind, value]) => kind === item.kind && value === item.value);
       if (matches.length !== 1) return false;
       const criteria = matrix.filter(r => r[0] === matches[0][1]);
       return criteria.length === 1 && (!item.condition || criteria[0][2] === item.condition) &&

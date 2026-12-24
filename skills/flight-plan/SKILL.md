@@ -42,7 +42,8 @@ The spec is one GitHub issue titled `[Spec] <Feature>`. Never write a spec file 
 Derive a kebab-case slug from the title. Keep existing identifiers stable. Refer to the spec by its issue number.
 Translate the headings, labels and table headers below. Keep their order and numbers.
 Tools read these exactly, so keep them in English: the `- Slug — ` line, the `grill-back` source name, IDs,
-the source tokens `User`, `assumed` and `Delegated`, and the two `Not testable` marks.
+the constraint categories `Ordering`, `Negative` and `Numeric / Bounds`, the source tokens `User`, `assumed` and `Delegated`,
+and the two `Not testable` marks.
 
 ```markdown
 # <Feature>

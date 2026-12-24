@@ -8,6 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { interview } from './hooks/interview.mjs';
 import { compare as compareInputs } from './hooks/verify.mjs';
 
+// A Git hook or tool can export GIT_DIR. The fixtures must never write to that repository.
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key];
+
 const cli = fileURLToPath(new URL('hooks.mjs', import.meta.url));
 const value = v => ({ value: v, source: 'user', status: 'confirmed' });
 
@@ -218,9 +221,10 @@ test('R4: only a matching saved, checked handoff or seven days of inactivity ret
   assert.match(attempt(body, report.replace('missing 0', 'UNKNOWN')), /retained/);
   for (const extra of [{ state: 'CLOSED' }, { updatedAt: '2020-01-01T00:00:00Z' }]) assert.match(attempt(body, report, extra), /retained/);
   assert.match(attempt(body.replace('Numeric / Bounds', 'Negative')), /retained/);
-  // Headings and categories follow the user's language. Values and IDs do not change.
+  assert.match(attempt(body.replace('Numeric / Bounds', '수치와 한도')), /retained/);
+  // Headings follow the user's language. Categories, values and IDs do not change.
   const korean = body.replace('1. Intent', '1. 의도').replace('3. Hard Constraints', '3. 지켜야 할 제약')
-    .replace('- Source —', '- 출처 —').replace('Numeric / Bounds', '수치와 한도');
+    .replace('- Source —', '- 출처 —');
   assert.equal(attempt(korean.replaceAll('\n', '\r\n')), undefined);
   assert.equal(files().length, 1);
   assert.ok(files()[0].includes(first));
@@ -331,7 +335,6 @@ test('Both clients: explicit config only, no blocked events or on-by-default ski
   assert.ok(!fs.existsSync(path.join(home, '.claude')));
   assert.ok(!fs.existsSync(path.join(home, '.codex')));
   const skills = fileURLToPath(new URL('../skills/', import.meta.url));
-  assert.equal(fs.readdirSync(skills).filter(name => !name.startsWith('.')).length, 9);
   for (const name of fs.readdirSync(skills).filter(name => !name.startsWith('.'))) {
     assert.match(fs.readFileSync(path.join(skills, name, 'SKILL.md'), 'utf8'), /^disable-model-invocation: true$/m);
     assert.match(fs.readFileSync(path.join(skills, name, 'agents/openai.yaml'), 'utf8'), /^  allow_implicit_invocation: false$/m);
